@@ -209,7 +209,7 @@ impl CodeGen {
             }
             Type::Named(n) => format!("%{}", n),
             Type::Generic(n, _) => format!("%{}", n),
-            Type::Enum(n) => format!("i32"),
+            Type::Enum(_n) => format!("i32"),
             Type::SelfType => "i8*".to_string(),
             Type::Contract(n) => format!("%{}", n),
             Type::Never => "void".to_string(),

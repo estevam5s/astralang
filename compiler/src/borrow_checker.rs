@@ -82,15 +82,6 @@ impl BorrowChecker {
         }
         Ok(())
     }
-
-    fn add_error(&mut self, message: String, line: usize, column: usize) {
-        self.errors.push(CompileError {
-            message,
-            line,
-            column,
-            filename: String::new(),
-        });
-    }
 }
 
 pub fn check(ast: &ASTNode) -> Result<ASTNode, CompileError> {

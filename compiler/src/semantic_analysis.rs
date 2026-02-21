@@ -316,7 +316,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn lookup_symbol(&self, name: &str) -> bool {
+    fn _lookup_symbol(&self, name: &str) -> bool {
         let mut scope_idx = self.current_scope;
 
         while scope_idx < self.scopes.len() {
@@ -332,15 +332,6 @@ impl SemanticAnalyzer {
         }
 
         false
-    }
-
-    fn add_error(&mut self, message: String, line: usize, column: usize) {
-        self.errors.push(CompileError {
-            message,
-            line,
-            column,
-            filename: String::new(),
-        });
     }
 }
 
