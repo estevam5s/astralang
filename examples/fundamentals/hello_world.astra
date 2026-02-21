@@ -1,0 +1,94 @@
+// ============================================
+// FUNDAMENTOS - Exemplos Básicos de AstraLang
+// ============================================
+
+// ===== COMENTÁRIOS =====
+
+// Comentário de linha única
+
+/*
+ * Comentário
+ * de múltiplas linhas
+ */
+
+/// Documentação
+
+// ===== VARIÁVEIS =====
+
+// Imutável (padrão)
+let x: i32 = 10;
+let nome = "AstraLang";  // Inferência de tipo
+
+// Mutável
+let mut contador = 0;
+contador = 1;
+
+// Constante
+const MAX_SIZE: usize = 100;
+const PI = 3.14159;
+
+// ===== TIPOS PRIMITIVOS =====
+
+// Inteiros
+let i8_val: i8 = 8;
+let i16_val: i16 = 16;
+let i32_val: i32 = 32;
+let i64_val: i64 = 64;
+let i128_val: i128 = 128;
+
+// Inteiros sem sinal
+let u8_val: u8 = 8;
+let u16_val: u16 = 16;
+let u32_val: u32 = 32;
+let u64_val: u64 = 64;
+
+// Ponto flutuante
+let f32_val: f32 = 3.14;
+let f64_val: f64 = 3.14159265358979;
+
+// Boolean
+let ativo: bool = true;
+let inativo: bool = false;
+
+// Caractere
+let c: char = 'A';
+
+// String
+let texto: str = "Olá";
+let string_mutavel = String::from(" mutável");
+
+// ===== OPERADORES =====
+
+// Aritméticos
+let soma = 5 + 3;
+let sub = 10 - 4;
+let mult = 6 * 7;
+let div = 20 / 4;
+let resto = 17 % 5;
+
+// Comparação
+let igual = 5 == 5;
+let diferente = 3 != 4;
+let maior = 10 > 5;
+let menor = 3 < 8;
+let maior_igual = 7 >= 7;
+let menor_igual = 4 <= 5;
+
+// Lógicos
+let e = true && false;
+let ou = true || false;
+let nao = !true;
+
+// Atribuição composta
+let mut v = 10;
+v += 5;
+v -= 3;
+v *= 2;
+v /= 4;
+
+// ===== FUNÇÃO PRINCIPAL =====
+
+fn main() {
+    println("Olá, AstraLang!");
+    println("Valor de x: {}", x);
+}

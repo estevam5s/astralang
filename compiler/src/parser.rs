@@ -1,0 +1,1389 @@
+//! Módulo de Análise Sintática (Parser)
+//!
+//! Converte tokens em Árvore Sintática Abstrata (AST)
+
+use crate::ast::*;
+use crate::lexer::{Token, TokenType};
+use crate::CompileError;
+
+pub struct Parser {
+    tokens: Vec<Token>,
+    current: usize,
+}
+
+impl Parser {
+    pub fn new(tokens: Vec<Token>) -> Self {
+        Self { tokens, current: 0 }
+    }
+
+    fn peek(&self) -> &Token {
+        self.tokens.get(self.current).unwrap()
+    }
+
+    fn check(&self, type_: TokenType) -> bool {
+        self.peek().type_ == type_
+    }
+
+    fn check_any(&self, types: &[TokenType]) -> bool {
+        types.iter().any(|t| self.check(t.clone()))
+    }
+
+    fn advance(&mut self) -> Token {
+        if !self.is_at_end() {
+            self.current += 1;
+        }
+        self.previous()
+    }
+
+    fn previous(&self) -> Token {
+        self.tokens.get(self.current - 1).unwrap().clone()
+    }
+
+    fn is_at_end(&self) -> bool {
+        self.peek().type_ == TokenType::Eof
+    }
+
+    fn consume(&mut self, type_: TokenType, message: &str) -> Result<Token, CompileError> {
+        if self.check(type_) {
+            Ok(self.advance())
+        } else {
+            Err(self.error(message))
+        }
+    }
+
+    fn error(&self, message: &str) -> CompileError {
+        let token = self.peek();
+        CompileError {
+            message: message.to_string(),
+            line: token.line,
+            column: token.column,
+            filename: "".to_string(),
+        }
+    }
+
+    fn synchronize(&mut self) {
+        while !self.is_at_end() {
+            if self.previous().type_ == TokenType::Semicolon {
+                return;
+            }
+            if self.check(TokenType::KwFn) || self.check(TokenType::KwEntity) {
+                return;
+            }
+            self.advance();
+        }
+    }
+
+    fn match_any(&mut self, types: &[TokenType]) -> bool {
+        if self.check_any(types) {
+            self.current += 1;
+            true
+        } else {
+            false
+        }
+    }
+
+    pub fn parse(&mut self) -> Result<ASTNode, CompileError> {
+        let mut declarations = Vec::new();
+
+        while !self.is_at_end() {
+            match self.declaration() {
+                Ok(decl) => declarations.push(decl),
+                Err(e) => {
+                    self.synchronize();
+                    return Err(e);
+                }
+            }
+        }
+
+        Ok(ASTNode::Program(declarations))
+    }
+
+    fn declaration(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check(TokenType::KwModule) {
+            self.module_declaration()
+        } else if self.check(TokenType::KwFn) {
+            self.function_declaration()
+        } else if self.check(TokenType::KwEntity) {
+            self.entity_declaration()
+        } else if self.check(TokenType::KwContract) {
+            self.contract_declaration()
+        } else if self.check(TokenType::KwStruct) {
+            self.struct_declaration()
+        } else if self.check(TokenType::KwEnum) {
+            self.enum_declaration()
+        } else if self.check(TokenType::KwImpl) {
+            self.impl_declaration()
+        } else if self.check(TokenType::KwUse) {
+            self.use_declaration()
+        } else if self.check(TokenType::KwConst) {
+            self.const_declaration()
+        } else if self.check(TokenType::KwLet) {
+            self.let_declaration()
+        } else {
+            self.statement()
+        }
+    }
+
+    fn let_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let is_mut = if self.check(TokenType::KwMut) {
+            self.advance();
+            true
+        } else {
+            false
+        };
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome da variável")?;
+
+        let var_type = if self.check(TokenType::Colon) {
+            self.advance();
+            Some(self.type_()?)
+        } else {
+            None
+        };
+
+        self.consume(TokenType::Equal, "Esperado '=' após nome da variável")?;
+
+        let value = self.expression()?;
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após expressão")?;
+
+        Ok(ASTNode::Let {
+            name: name_token.lexeme,
+            value: Box::new(value),
+            var_type,
+            is_mut,
+        })
+    }
+
+    fn module_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do módulo")?;
+        self.consume(TokenType::LBrace, "Esperado '{' após nome do módulo")?;
+
+        let mut items = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            items.push(self.declaration()?);
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do módulo")?;
+
+        Ok(ASTNode::Module(ModuleDecl {
+            name: name_token.lexeme,
+            items,
+            vis: Visibility::Internal,
+        }))
+    }
+
+    fn function_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let is_async = if self.check(TokenType::KwAsync) {
+            self.advance();
+            true
+        } else {
+            false
+        };
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome da função")?;
+
+        let mut generics = Vec::new();
+        if self.check(TokenType::Less) {
+            self.advance();
+            loop {
+                let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
+                generics.push(GenericParam {
+                    name: param.lexeme,
+                    bounds: Vec::new(),
+                });
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::Greater, "Esperado '>' após genéricos")?;
+        }
+
+        self.consume(TokenType::LParen, "Esperado '(' após nome da função")?;
+        let mut params = Vec::new();
+
+        if !self.check(TokenType::RParen) {
+            loop {
+                params.push(self.parameter()?);
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenType::RParen, "Esperado ')' após parâmetros")?;
+
+        let return_type = if self.check(TokenType::Arrow) {
+            self.advance();
+            Some(self.type_()?)
+        } else {
+            None
+        };
+
+        let body = if self.check(TokenType::LBrace) {
+            Some(self.block()?)
+        } else {
+            None
+        };
+
+        Ok(ASTNode::Function(FunctionDecl {
+            name: name_token.lexeme,
+            params,
+            return_type,
+            body,
+            vis: Visibility::Public,
+            is_async,
+            is_virtual: false,
+            generics,
+        }))
+    }
+
+    fn parameter(&mut self) -> Result<Param, CompileError> {
+        let is_mut = if self.check(TokenType::KwMut) {
+            self.advance();
+            true
+        } else {
+            false
+        };
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do parâmetro")?;
+        self.consume(TokenType::Colon, "Esperado ':' após nome do parâmetro")?;
+        let param_type = self.type_()?;
+
+        Ok(Param {
+            name: name_token.lexeme,
+            param_type,
+            is_mut,
+            has_default: false,
+        })
+    }
+
+    fn type_(&mut self) -> Result<Type, CompileError> {
+        if self.check(TokenType::Ampersand) {
+            self.advance();
+            let inner = self.type_()?;
+            return Ok(Type::Reference(Box::new(inner)));
+        }
+
+        if self.check(TokenType::LBracket) {
+            self.advance();
+            let inner = self.type_()?;
+            if self.check(TokenType::RBracket) {
+                self.advance();
+                return Ok(Type::Slice(Box::new(inner)));
+            }
+            let size = if self.check(TokenType::Integer) {
+                let size_token = self.advance();
+                size_token.lexeme.parse().ok()
+            } else {
+                None
+            };
+            self.consume(TokenType::RBracket, "Esperado ']' após tamanho do array")?;
+            return Ok(Type::Array(Box::new(inner), size));
+        }
+
+        let base = self.base_type()?;
+
+        if self.check(TokenType::Less) {
+            self.advance();
+            let mut args = Vec::new();
+            loop {
+                args.push(self.type_()?);
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::Greater, "Esperado '>' após tipos genéricos")?;
+            return Ok(Type::Generic(base.to_string(), args));
+        }
+
+        Ok(base)
+    }
+
+    fn base_type(&mut self) -> Result<Type, CompileError> {
+        let token = self.advance();
+
+        let t = match token.lexeme.as_str() {
+            "i8" => Type::Int8,
+            "i16" => Type::Int16,
+            "i32" => Type::Int32,
+            "i64" => Type::Int64,
+            "i128" => Type::Int128,
+            "u8" => Type::UInt8,
+            "u16" => Type::UInt16,
+            "u32" => Type::UInt32,
+            "u64" => Type::UInt64,
+            "u128" => Type::UInt128,
+            "f32" => Type::Float32,
+            "f64" => Type::Float64,
+            "bool" => Type::Bool,
+            "char" => Type::Char,
+            "str" => Type::Str,
+            "String" => Type::String,
+            "void" => Type::Void,
+            _ => Type::Named(token.lexeme),
+        };
+
+        Ok(t)
+    }
+
+    fn entity_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome da entity")?;
+
+        let parent = if self.check(TokenType::KwInherits) {
+            self.advance();
+            Some(
+                self.consume(TokenType::Identifier, "Esperado nome da classe pai")?
+                    .lexeme,
+            )
+        } else {
+            None
+        };
+
+        self.consume(TokenType::LBrace, "Esperado '{' após nome da entity")?;
+
+        let mut fields = Vec::new();
+        let mut methods = Vec::new();
+
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            if self.check(TokenType::KwFn) {
+                match self.function_declaration() {
+                    Ok(ASTNode::Function(f)) => methods.push(f),
+                    _ => {}
+                }
+            } else if self.check(TokenType::Identifier) {
+                fields.push(self.field_declaration()?);
+            } else {
+                self.advance();
+            }
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final da entity")?;
+
+        Ok(ASTNode::Entity(EntityDecl {
+            name: name_token.lexeme,
+            fields,
+            methods,
+            parent,
+            vis: Visibility::Public,
+            generics: Vec::new(),
+        }))
+    }
+
+    fn field_declaration(&mut self) -> Result<FieldDecl, CompileError> {
+        let is_mut = if self.check(TokenType::KwMut) {
+            self.advance();
+            true
+        } else {
+            false
+        };
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do campo")?;
+        self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
+        let field_type = self.type_()?;
+
+        self.consume(
+            TokenType::Semicolon,
+            "Esperado ';' após declaração de campo",
+        )?;
+
+        Ok(FieldDecl {
+            name: name_token.lexeme,
+            field_type,
+            vis: Visibility::Public,
+            is_mut,
+        })
+    }
+
+    fn contract_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do contract")?;
+
+        self.consume(TokenType::LBrace, "Esperado '{' após nome do contract")?;
+
+        let mut methods = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            if self.check(TokenType::KwFn) {
+                match self.interface_method() {
+                    Ok(f) => methods.push(f),
+                    _ => {}
+                }
+            }
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do contract")?;
+
+        Ok(ASTNode::Contract(ContractDecl {
+            name: name_token.lexeme,
+            methods,
+            generic_bounds: Vec::new(),
+        }))
+    }
+
+    fn interface_method(&mut self) -> Result<FunctionDecl, CompileError> {
+        let _ = self.advance();
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do método")?;
+
+        self.consume(TokenType::LParen, "Esperado '(' após nome do método")?;
+        let mut params = Vec::new();
+        if !self.check(TokenType::RParen) {
+            loop {
+                params.push(self.parameter()?);
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenType::RParen, "Esperado ')' após parâmetros")?;
+
+        let return_type = if self.check(TokenType::Arrow) {
+            self.advance();
+            Some(self.type_()?)
+        } else {
+            None
+        };
+
+        self.consume(
+            TokenType::Semicolon,
+            "Esperado ';' após assinatura do método",
+        )?;
+
+        Ok(FunctionDecl {
+            name: name_token.lexeme,
+            params,
+            return_type,
+            body: None,
+            vis: Visibility::Public,
+            is_async: false,
+            is_virtual: false,
+            generics: Vec::new(),
+        })
+    }
+
+    fn struct_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do struct")?;
+
+        self.consume(TokenType::LBrace, "Esperado '{' após nome do struct")?;
+
+        let mut fields = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            fields.push(self.field_declaration()?);
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do struct")?;
+
+        Ok(ASTNode::Struct(StructDecl {
+            name: name_token.lexeme,
+            fields,
+            vis: Visibility::Public,
+            generics: Vec::new(),
+        }))
+    }
+
+    fn enum_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do enum")?;
+
+        let mut generics = Vec::new();
+        if self.check(TokenType::Less) {
+            self.advance();
+            loop {
+                let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
+                generics.push(GenericParam {
+                    name: param.lexeme,
+                    bounds: Vec::new(),
+                });
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::Greater, "Esperado '>' após genéricos")?;
+        }
+
+        self.consume(TokenType::LBrace, "Esperado '{' após nome do enum")?;
+
+        let mut variants = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            let var_name = self.consume(TokenType::Identifier, "Esperado nome da variante")?;
+
+            let mut data = Vec::new();
+            if self.check(TokenType::LParen) {
+                self.advance();
+                loop {
+                    data.push(self.type_()?);
+                    if !self.match_any(&[TokenType::Comma]) {
+                        break;
+                    }
+                }
+                self.consume(TokenType::RParen, "Esperado ')' após dados da variante")?;
+            }
+
+            self.consume(TokenType::Comma, "Esperado ',' após variante")?;
+
+            variants.push(EnumVariant {
+                name: var_name.lexeme,
+                data,
+            });
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do enum")?;
+
+        Ok(ASTNode::Enum(EnumDecl {
+            name: name_token.lexeme,
+            variants,
+            vis: Visibility::Public,
+            generics,
+        }))
+    }
+
+    fn impl_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let target_type = self.type_()?;
+
+        let mut contracts = Vec::new();
+        if self.check(TokenType::KwFor) {
+            self.advance();
+            while !self.check(TokenType::LBrace) {
+                contracts.push(
+                    self.consume(TokenType::Identifier, "Esperado nome do contract")?
+                        .lexeme,
+                );
+                self.match_any(&[TokenType::Comma, TokenType::Ampersand]);
+            }
+        }
+
+        self.consume(TokenType::LBrace, "Esperado '{' após impl")?;
+
+        let mut methods = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            if self.check(TokenType::KwFn) {
+                match self.function_declaration() {
+                    Ok(ASTNode::Function(f)) => methods.push(f),
+                    _ => {}
+                }
+            }
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do impl")?;
+
+        Ok(ASTNode::Impl(ImplDecl {
+            target_type,
+            contracts,
+            methods,
+        }))
+    }
+
+    fn trait_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do trait")?;
+
+        self.consume(TokenType::LBrace, "Esperado '{' após nome do trait")?;
+
+        let mut methods = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            if self.check(TokenType::KwFn) {
+                match self.interface_method() {
+                    Ok(f) => methods.push(f),
+                    _ => {}
+                }
+            }
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do trait")?;
+
+        Ok(ASTNode::Trait(TraitDecl {
+            name: name_token.lexeme,
+            methods,
+        }))
+    }
+
+    fn use_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let path_token = self.consume(TokenType::Identifier, "Esperado caminho do módulo")?;
+
+        let alias = if self.check(TokenType::KwAs) {
+            self.advance();
+            Some(
+                self.consume(TokenType::Identifier, "Esperado alias")?
+                    .lexeme,
+            )
+        } else {
+            None
+        };
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após use")?;
+
+        Ok(ASTNode::Use(UseDecl {
+            path: path_token.lexeme,
+            alias,
+            vis: Visibility::Public,
+        }))
+    }
+
+    fn const_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome da constante")?;
+
+        self.consume(TokenType::Colon, "Esperado ':' após nome da constante")?;
+
+        let const_type = self.type_()?;
+
+        self.consume(TokenType::Equal, "Esperado '=' após tipo da constante")?;
+
+        let value = self.expression()?;
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após valor da constante")?;
+
+        Ok(ASTNode::Const(ConstDecl {
+            name: name_token.lexeme,
+            const_type,
+            value: Box::new(value),
+            vis: Visibility::Public,
+        }))
+    }
+
+    fn statement(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check(TokenType::LBrace) {
+            return self.block_statement();
+        }
+
+        if self.check(TokenType::KwIf) {
+            return self.if_statement();
+        }
+
+        if self.check(TokenType::KwMatch) {
+            return self.match_statement();
+        }
+
+        if self.check(TokenType::KwLoop) {
+            return self.loop_statement();
+        }
+
+        if self.check(TokenType::KwWhile) {
+            return self.while_statement();
+        }
+
+        if self.check(TokenType::KwFor) {
+            return self.for_statement();
+        }
+
+        if self.check(TokenType::KwReturn) {
+            return self.return_statement();
+        }
+
+        if self.check(TokenType::KwBreak) {
+            return self.break_statement();
+        }
+
+        if self.check(TokenType::KwContinue) {
+            return self.continue_statement();
+        }
+
+        if self.check(TokenType::KwAttempt) {
+            return self.attempt_statement();
+        }
+
+        if self.check(TokenType::KwThrow) {
+            return self.throw_statement();
+        }
+
+        if self.check(TokenType::KwLet) {
+            return self.let_declaration();
+        }
+
+        if self.check(TokenType::Identifier) {
+            let name_token = self.peek().clone();
+            let next_token = self.tokens.get(self.current + 1);
+            if let Some(next) = next_token {
+                if next.type_ == TokenType::Equal {
+                    self.advance();
+                    self.advance();
+                    let value = self.expression()?;
+                    self.consume(TokenType::Semicolon, "Esperado ';'")?;
+                    return Ok(ASTNode::Expr(Expr::Assignment(
+                        name_token.lexeme,
+                        Box::new(value),
+                    )));
+                }
+            }
+        }
+
+        let expr = self.expression()?;
+        if self.check(TokenType::Semicolon) {
+            self.advance();
+        }
+        Ok(expr)
+    }
+
+    fn block(&mut self) -> Result<Block, CompileError> {
+        self.consume(TokenType::LBrace, "Esperado '{'")?;
+
+        let mut stmts = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            if self.check(TokenType::RBrace) {
+                break;
+            }
+            stmts.push(self.statement()?);
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}'")?;
+
+        Ok(Block { stmts })
+    }
+
+    fn block_statement(&mut self) -> Result<ASTNode, CompileError> {
+        Ok(ASTNode::Block(self.block()?))
+    }
+
+    fn if_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let condition = self.expression()?;
+        let then_block = self.block()?;
+
+        let else_block = if self.check(TokenType::KwElse) {
+            self.advance();
+            if self.check(TokenType::KwIf) {
+                Some(Box::new(self.if_statement()?))
+            } else {
+                Some(Box::new(ASTNode::Block(self.block()?)))
+            }
+        } else {
+            None
+        };
+
+        Ok(ASTNode::If(IfStmt {
+            condition: Box::new(condition),
+            then_block,
+            else_block,
+        }))
+    }
+
+    fn match_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let expr = self.expression()?;
+
+        self.consume(TokenType::LBrace, "Esperado '{' após expressão do match")?;
+
+        let mut arms = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            arms.push(self.match_arm()?);
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do match")?;
+
+        Ok(ASTNode::Match(MatchStmt {
+            expr: Box::new(expr),
+            arms,
+        }))
+    }
+
+    fn match_arm(&mut self) -> Result<MatchArm, CompileError> {
+        let pattern = self.pattern()?;
+
+        self.consume(TokenType::FatArrow, "Esperado '=>' após padrão")?;
+
+        let body = self.expression()?;
+        self.consume(TokenType::Comma, "Esperado ',' após corpo do match arm")?;
+
+        Ok(MatchArm {
+            pattern,
+            body: Box::new(body),
+        })
+    }
+
+    fn pattern(&mut self) -> Result<Pattern, CompileError> {
+        self.pattern_with_or()
+    }
+
+    fn pattern_with_or(&mut self) -> Result<Pattern, CompileError> {
+        let mut patterns = Vec::new();
+        patterns.push(self.pattern_single()?);
+
+        while self.check(TokenType::Pipe) {
+            self.advance();
+            patterns.push(self.pattern_single()?);
+        }
+
+        if patterns.len() == 1 {
+            Ok(patterns.remove(0))
+        } else {
+            Ok(Pattern::Or(patterns))
+        }
+    }
+
+    fn pattern_single(&mut self) -> Result<Pattern, CompileError> {
+        let token = self.advance();
+
+        match token.type_ {
+            TokenType::Identifier => {
+                let name = token.lexeme.clone();
+                if self.check(TokenType::ColonColon) {
+                    self.advance();
+                    let variant =
+                        self.consume(TokenType::Identifier, "Esperado nome da variante")?;
+                    let mut fields = Vec::new();
+                    if self.check(TokenType::LParen) {
+                        self.advance();
+                        while !self.check(TokenType::RParen) && !self.is_at_end() {
+                            fields.push(self.pattern_single()?);
+                            if !self.match_any(&[TokenType::Comma]) {
+                                break;
+                            }
+                        }
+                        self.consume(TokenType::RParen, "Esperado ')' após campos")?;
+                    }
+                    return Ok(Pattern::Enum(variant.lexeme, fields));
+                }
+                Ok(Pattern::Identifier(name, false))
+            }
+            TokenType::Integer => {
+                let val: i128 = token.lexeme.parse().unwrap_or(0);
+                let start = Box::new(ASTNode::Expr(Expr::Literal(Literal::Int(val))));
+
+                if self.check(TokenType::DotDot) {
+                    self.advance();
+                    let inclusive = self.check(TokenType::Equal);
+                    if inclusive {
+                        self.advance();
+                    }
+                    if let TokenType::Integer = self.peek().type_ {
+                        let end_token = self.advance();
+                        let end_val: i128 = end_token.lexeme.parse().unwrap_or(0);
+                        let end = Box::new(ASTNode::Expr(Expr::Literal(Literal::Int(end_val))));
+                        return Ok(Pattern::Range(start, end));
+                    }
+                }
+                Ok(Pattern::Literal(start))
+            }
+            TokenType::Float => {
+                let val: f64 = token.lexeme.parse().unwrap_or(0.0);
+                Ok(Pattern::Literal(Box::new(ASTNode::Expr(Expr::Literal(
+                    Literal::Float(val),
+                )))))
+            }
+            TokenType::StringLiteral => Ok(Pattern::Literal(Box::new(ASTNode::Expr(
+                Expr::Literal(Literal::Str(token.lexeme)),
+            )))),
+            TokenType::KwTrue | TokenType::KwFalse => Ok(Pattern::Literal(Box::new(
+                ASTNode::Expr(Expr::Literal(Literal::Bool(token.lexeme == "true"))),
+            ))),
+            _ => Ok(Pattern::Wildcard),
+        }
+    }
+
+    fn loop_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let label = if self.check(TokenType::Identifier) {
+            let name_token = self.peek();
+            let next_token = self.tokens.get(self.current + 1);
+            if let Some(next) = next_token {
+                if next.type_ == TokenType::Colon {
+                    self.advance();
+                    self.advance();
+                    Some(name_token.lexeme.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let body = self.block()?;
+
+        Ok(ASTNode::Loop(LoopStmt { label, body }))
+    }
+
+    fn while_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let label = if self.check(TokenType::Identifier) {
+            let name_token = self.peek();
+            let next_token = self.tokens.get(self.current + 1);
+            if let Some(next) = next_token {
+                if next.type_ == TokenType::Colon {
+                    self.advance();
+                    self.advance();
+                    Some(name_token.lexeme.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let condition = self.expression()?;
+        let body = self.block()?;
+
+        Ok(ASTNode::While(WhileStmt {
+            label,
+            condition: Box::new(condition),
+            body,
+        }))
+    }
+
+    fn for_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let label = if self.check(TokenType::Identifier) {
+            let name_token = self.peek();
+            let next_token = self.tokens.get(self.current + 1);
+            if let Some(next) = next_token {
+                if next.type_ == TokenType::Colon {
+                    self.advance();
+                    self.advance();
+                    Some(name_token.lexeme.clone())
+                } else {
+                    None
+                }
+            } else {
+                None
+            }
+        } else {
+            None
+        };
+
+        let var = self.consume(TokenType::Identifier, "Esperado variável")?;
+
+        self.consume(TokenType::KwIn, "Esperado 'in'")?;
+
+        let iter = self.expression()?;
+        let body = self.block()?;
+
+        Ok(ASTNode::For(ForStmt {
+            label,
+            var: var.lexeme,
+            iter: Box::new(iter),
+            body,
+        }))
+    }
+
+    fn return_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let value = if self.check(TokenType::Semicolon) {
+            None
+        } else {
+            Some(Box::new(self.expression()?))
+        };
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após return")?;
+
+        Ok(ASTNode::Return(value))
+    }
+
+    fn break_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let value = if self.check(TokenType::Semicolon) {
+            None
+        } else {
+            Some(Box::new(self.expression()?))
+        };
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após break")?;
+
+        Ok(ASTNode::Break(value))
+    }
+
+    fn continue_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+        self.consume(TokenType::Semicolon, "Esperado ';' após continue")?;
+
+        Ok(ASTNode::Continue)
+    }
+
+    fn attempt_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let try_block = self.block()?;
+
+        self.consume(TokenType::KwRecover, "Esperado 'recover'")?;
+
+        self.consume(TokenType::LParen, "Esperado '('")?;
+        let catch_var = self.consume(TokenType::Identifier, "Esperado variável de erro")?;
+
+        let catch_type = if self.check(TokenType::Colon) {
+            self.advance();
+            Some(self.type_()?)
+        } else {
+            None
+        };
+
+        self.consume(TokenType::RParen, "Esperado ')'")?;
+
+        let recover_block = self.block()?;
+
+        Ok(ASTNode::Attempt(AttemptStmt {
+            try_block,
+            catch_var: catch_var.lexeme,
+            catch_type,
+            recover_block,
+        }))
+    }
+
+    fn throw_statement(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        let value = self.expression()?;
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após throw")?;
+
+        Ok(ASTNode::Throw(Box::new(value)))
+    }
+
+    fn expression(&mut self) -> Result<ASTNode, CompileError> {
+        self.ternary()
+    }
+
+    fn ternary(&mut self) -> Result<ASTNode, CompileError> {
+        let expr = self.or()?;
+
+        if self.check(TokenType::Question) {
+            self.advance();
+            let then = Box::new(self.or()?);
+            self.consume(TokenType::Colon, "Esperado ':' na expressão ternária")?;
+            let else_ = Box::new(self.ternary()?);
+            return Ok(ASTNode::Expr(Expr::Ternary(Box::new(expr), then, else_)));
+        }
+
+        Ok(expr)
+    }
+
+    fn or(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.and()?;
+
+        while self.check(TokenType::OrOr) {
+            self.advance();
+            let right = Box::new(self.and()?);
+            expr = ASTNode::Expr(Expr::Binary(BinaryOp::Or, Box::new(expr), right));
+        }
+
+        Ok(expr)
+    }
+
+    fn and(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.equality()?;
+
+        while self.check(TokenType::AndAnd) {
+            self.advance();
+            let right = Box::new(self.equality()?);
+            expr = ASTNode::Expr(Expr::Binary(BinaryOp::And, Box::new(expr), right));
+        }
+
+        Ok(expr)
+    }
+
+    fn equality(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.comparison()?;
+
+        while self.check_any(&[TokenType::EqualEqual, TokenType::ExclamationEqual]) {
+            self.advance();
+            let right = Box::new(self.comparison()?);
+            let binop = if self.previous().type_ == TokenType::EqualEqual {
+                BinaryOp::Equal
+            } else {
+                BinaryOp::NotEqual
+            };
+            expr = ASTNode::Expr(Expr::Binary(binop, Box::new(expr), right));
+        }
+
+        Ok(expr)
+    }
+
+    fn comparison(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.addition()?;
+
+        while self.check_any(&[
+            TokenType::Less,
+            TokenType::Greater,
+            TokenType::LessEqual,
+            TokenType::GreaterEqual,
+        ]) {
+            self.advance();
+            let right = Box::new(self.addition()?);
+            let binop = match self.previous().type_ {
+                TokenType::Less => BinaryOp::Less,
+                TokenType::Greater => BinaryOp::Greater,
+                TokenType::LessEqual => BinaryOp::LessEq,
+                TokenType::GreaterEqual => BinaryOp::GreaterEq,
+                _ => BinaryOp::Equal,
+            };
+            expr = ASTNode::Expr(Expr::Binary(binop, Box::new(expr), right));
+        }
+
+        Ok(expr)
+    }
+
+    fn addition(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.multiplication()?;
+
+        while self.check_any(&[TokenType::Plus, TokenType::Minus]) {
+            self.advance();
+            let right = Box::new(self.multiplication()?);
+            let binop = if self.previous().type_ == TokenType::Plus {
+                BinaryOp::Add
+            } else {
+                BinaryOp::Sub
+            };
+            expr = ASTNode::Expr(Expr::Binary(binop, Box::new(expr), right));
+        }
+
+        Ok(expr)
+    }
+
+    fn multiplication(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.unary()?;
+
+        while self.check_any(&[TokenType::Star, TokenType::Slash, TokenType::Percent]) {
+            self.advance();
+            let right = Box::new(self.unary()?);
+            let binop = match self.previous().type_ {
+                TokenType::Star => BinaryOp::Mul,
+                TokenType::Slash => BinaryOp::Div,
+                _ => BinaryOp::Mod,
+            };
+            expr = ASTNode::Expr(Expr::Binary(binop, Box::new(expr), right));
+        }
+
+        Ok(expr)
+    }
+
+    fn unary(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check_any(&[
+            TokenType::Exclamation,
+            TokenType::Minus,
+            TokenType::Ampersand,
+        ]) {
+            let op = self.advance();
+            let right = Box::new(self.unary()?);
+            let unary_op = match op.type_ {
+                TokenType::Exclamation => UnaryOp::Not,
+                TokenType::Minus => UnaryOp::Neg,
+                TokenType::Ampersand => UnaryOp::Ref,
+                _ => UnaryOp::Not,
+            };
+            return Ok(ASTNode::Expr(Expr::Unary(unary_op, right)));
+        }
+
+        self.call()
+    }
+
+    fn call(&mut self) -> Result<ASTNode, CompileError> {
+        let mut expr = self.primary()?;
+
+        loop {
+            if self.check(TokenType::LParen) {
+                self.advance();
+                let mut args = Vec::new();
+
+                if !self.check(TokenType::RParen) {
+                    loop {
+                        args.push(self.expression()?);
+                        if !self.match_any(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                }
+
+                self.consume(TokenType::RParen, "Esperado ')' após argumentos")?;
+                expr = ASTNode::Expr(Expr::Call(Box::new(expr), args));
+            } else if self.check(TokenType::Dot) {
+                self.advance();
+                let method = self.consume(TokenType::Identifier, "Esperado nome do método")?;
+
+                if self.check(TokenType::LParen) {
+                    self.advance();
+                    let mut args = Vec::new();
+
+                    if !self.check(TokenType::RParen) {
+                        loop {
+                            args.push(self.expression()?);
+                            if !self.match_any(&[TokenType::Comma]) {
+                                break;
+                            }
+                        }
+                    }
+
+                    self.consume(TokenType::RParen, "Esperado ')' após argumentos")?;
+                    expr = ASTNode::Expr(Expr::MethodCall(Box::new(expr), method.lexeme, args));
+                } else {
+                    expr = ASTNode::Expr(Expr::FieldAccess(Box::new(expr), method.lexeme));
+                }
+            } else if self.check(TokenType::LBracket) {
+                self.advance();
+                let index = self.expression()?;
+                self.consume(TokenType::RBracket, "Esperado ']' após índice")?;
+                expr = ASTNode::Expr(Expr::Index(Box::new(expr), Box::new(index)));
+            } else {
+                break;
+            }
+        }
+
+        Ok(expr)
+    }
+
+    fn primary(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check(TokenType::Integer) {
+            let t = self.advance();
+            let val: i128 = t.lexeme.parse().unwrap_or(0);
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Int(val))));
+        }
+
+        if self.check(TokenType::Float) {
+            let t = self.advance();
+            let val: f64 = t.lexeme.parse().unwrap_or(0.0);
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Float(val))));
+        }
+
+        if self.check(TokenType::StringLiteral) {
+            let t = self.advance();
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Str(t.lexeme))));
+        }
+
+        if self.check(TokenType::CharLiteral) {
+            let t = self.advance();
+            let c = t.lexeme.chars().next().unwrap_or('\0');
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Char(c))));
+        }
+
+        if self.check(TokenType::KwTrue) {
+            self.advance();
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Bool(true))));
+        }
+
+        if self.check(TokenType::KwFalse) {
+            self.advance();
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Bool(false))));
+        }
+
+        if self.check(TokenType::KwNull) {
+            self.advance();
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Null)));
+        }
+
+        if self.check(TokenType::Identifier) {
+            let t = self.advance();
+            let lexeme = t.lexeme.clone();
+
+            // Verificar se é um tipo (keywords de tipos)
+            if lexeme == "str"
+                || lexeme == "i8"
+                || lexeme == "i16"
+                || lexeme == "i32"
+                || lexeme == "i64"
+                || lexeme == "i128"
+                || lexeme == "u8"
+                || lexeme == "u16"
+                || lexeme == "u32"
+                || lexeme == "u64"
+                || lexeme == "u128"
+                || lexeme == "f32"
+                || lexeme == "f64"
+                || lexeme == "bool"
+                || lexeme == "char"
+                || lexeme == "void"
+                || lexeme == "String"
+            {
+                // É um tipo, retornar como identifier
+            }
+
+            return Ok(ASTNode::Expr(Expr::Identifier(lexeme)));
+        }
+
+        if self.check(TokenType::LParen) {
+            self.advance();
+            let expr = self.expression()?;
+            self.consume(TokenType::RParen, "Esperado ')' após expressão")?;
+            return Ok(ASTNode::Expr(Expr::TypeAnnotation(
+                Box::new(expr),
+                Type::Void,
+            )));
+        }
+
+        if self.check(TokenType::Pipe) {
+            return self.closure();
+        }
+
+        Err(self.error("Expressão inválida"))
+    }
+
+    fn closure(&mut self) -> Result<ASTNode, CompileError> {
+        self.consume(TokenType::Pipe, "Esperado '|'")?;
+
+        let mut params = Vec::new();
+        if !self.check(TokenType::Pipe) {
+            loop {
+                let name = self.consume(TokenType::Identifier, "Esperado parâmetro")?;
+                let param_type = if self.check(TokenType::Colon) {
+                    self.advance();
+                    Some(self.type_()?)
+                } else {
+                    None
+                };
+                params.push(Param {
+                    name: name.lexeme,
+                    param_type: param_type.unwrap_or(Type::Int32),
+                    is_mut: false,
+                    has_default: false,
+                });
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+        }
+
+        self.consume(TokenType::Pipe, "Esperado '|'")?;
+
+        let body = self.block()?;
+
+        Ok(ASTNode::Expr(Expr::Closure(Closure {
+            params,
+            body,
+            return_type: None,
+        })))
+    }
+}
+
+pub fn parse(tokens: Vec<Token>) -> Result<ASTNode, CompileError> {
+    let mut parser = Parser::new(tokens);
+    parser.parse()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::lexer::tokenize;
+
+    #[test]
+    fn test_parse_hello_world() {
+        let tokens = tokenize("fn main() { println(\"Hello, World!\"); }").unwrap();
+        let result = parse(tokens);
+        assert!(result.is_ok());
+    }
+
+    #[test]
+    fn test_parse_function() {
+        let tokens = tokenize("fn add(a: i32, b: i32) -> i32 { a + b }").unwrap();
+        let result = parse(tokens);
+        assert!(result.is_ok());
+    }
+}

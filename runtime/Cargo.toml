@@ -1,0 +1,13 @@
+[package]
+name = "astrac-runtime"
+version = "0.1.0"
+edition = "2021"
+description = "Runtime library for AstraLang"
+authors = ["AstraLang Team"]
+license = "MIT"
+
+[dependencies]
+
+[features]
+default = []
+gc = []

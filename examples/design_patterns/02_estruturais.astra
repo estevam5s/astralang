@@ -1,0 +1,289 @@
+// ============================================
+// DESIGN PATTERNS - ESTRUTURAIS
+// ============================================
+
+// ===== ADAPTER =====
+// Converte interface de uma classe em outra interface
+
+module adapter {
+
+// Interface esperada pelo cliente
+contract Target {
+    fn request() -> str;
+}
+
+// Classe existente com interface diferente
+entity Adaptee {
+    fn specific_request() -> str {
+        "Resultado específico do Adaptee"
+    }
+}
+
+// Adapter que converte a interface
+entity Adapter implements Target {
+    adaptee: Adaptee,
+    
+    fn new() -> Self {
+        Self { adaptee: Adaptee::new() }
+    }
+    
+    fn request(&self) -> str {
+        "Adapter: " + self.adaptee.specific_request()
+    }
+}
+
+fn exemplo_adapter() {
+    let target: Target = Adapter::new();
+    println(target.request());
+}
+}
+
+// ===== DECORATOR =====
+// Adiciona comportamentos dinamicamente
+
+module decorator {
+
+contract DataSource {
+    fn write_data(data: str);
+    fn read_data() -> str;
+}
+
+entity FileDataSource implements DataSource {
+    filename: str,
+    dados: str,
+    
+    fn new(filename: str) -> Self {
+        Self { filename, dados: "" }
+    }
+    
+    fn write_data(&mut self, data: str) {
+        self.dados = data;
+    }
+    
+    fn read_data(&self) -> str {
+        self.dados
+    }
+}
+
+// Decorator base
+entity DataSourceDecorator implements DataSource {
+    wrappee: DataSource,
+    
+    fn new(source: DataSource) -> Self {
+        Self { wrappee: source }
+    }
+    
+    fn write_data(&mut self, data: str) {
+        self.wrappee.write_data(data);
+    }
+    
+    fn read_data(&self) -> str {
+        self.wrappee.read_data()
+    }
+}
+
+// Decorator concreto: criptografia
+entity EncryptionDecorator inherits DataSourceDecorator {
+    fn encode(&self, data: str) -> str {
+        // Simulate encoding
+        "encoded(" + data + ")"
+    }
+    
+    fn write_data(&mut self, data: str) {
+        let encoded = self.encode(data);
+        self.wrappee.write_data(encoded);
+    }
+}
+
+// Decorator concreto: compressão
+entity CompressionDecorator inherits DataSourceDecorator {
+    fn compress(&self, data: str) -> str {
+        "compressed(" + data + ")"
+    }
+    
+    fn write_data(&mut self, data: str) {
+        let compressed = self.compress(data);
+        self.wrappee.write_data(compressed);
+    }
+}
+
+fn exemplo_decorator() {
+    let source = FileDataSource::new("data.txt");
+    let encrypted = EncryptionDecorator::new(source);
+    let compressed = CompressionDecorator::new(encrypted);
+    compressed.write_data("dados sensíveis");
+}
+}
+
+// ===== FACADE =====
+// Interface simplificada para sistema complexo
+
+module facade {
+
+// Subsistemas complexos
+entity VideoFile {
+    filename: str,
+    codec: str,
+    
+    fn new(filename: str) -> Self {
+        let ext = filename.split(".").last();
+        Self { 
+            filename, 
+            codec: if ext == "mp4" { "mp4" } else { "unknown" }
+        }
+    }
+}
+
+entity CodecFactory {
+    fn extract(file: VideoFile) -> str {
+        file.codec
+    }
+}
+
+entity BitrateReader {
+    fn read(filename: str) -> str {
+        "raw data"
+    }
+}
+
+entity AudioMixer {
+    fn fix(result: str) -> str {
+        "fixed " + result
+    }
+}
+
+entity VideoEncoder {
+    fn encode(data: str, codec: str) -> str {
+        "encoded with " + codec + ": " + data
+    }
+}
+
+// FACADE - Interface simplificada
+entity VideoConverter {
+    fn convert(filename: str, format: str) -> str {
+        let file = VideoFile::new(filename);
+        let codec = CodecFactory::extract(file);
+        let reader_data = BitrateReader::read(filename);
+        let audio = AudioMixer::fix(reader_data);
+        let result = VideoEncoder::encode(audio, codec);
+        "Convertido para " + format + ": " + result
+    }
+}
+
+fn exemplo_facade() {
+    let converter = VideoConverter::new();
+    let result = converter.convert("video.mp4", "webm");
+    println(result);
+}
+}
+
+// ===== COMPOSITE =====
+// Composõe objetos em estruturas de árvore
+
+module composite {
+
+contract Graphic {
+    fn draw();
+    fn move_to(x: i32, y: i32);
+}
+
+// Leaf
+entity Dot implements Graphic {
+    x: i32,
+    y: i32,
+    
+    fn new(x: i32, y: i32) -> Self {
+        Self { x, y }
+    }
+    
+    fn draw() {
+        println("Dot em (" + this.x + ", " + this.y + ")");
+    }
+    
+    fn move_to(x: i32, y: i32) {
+        this.x = x;
+        this.y = y;
+    }
+}
+
+// Composite
+entity CompoundGraphic implements Graphic {
+    children: Vec<Graphic>,
+    
+    fn new() -> Self {
+        Self { children: Vec::new() }
+    }
+    
+    fn add(&mut self, g: Graphic) {
+        self.children.push(g);
+    }
+    
+    fn remove(&self, g: Graphic) {
+        // Remove child
+    }
+    
+    fn draw() {
+        for child in self.children.iter() {
+            child.draw();
+        }
+    }
+    
+    fn move_to(x: i32, y: i32) {
+        for child in self.children.iter() {
+            child.move_to(x, y);
+        }
+    }
+}
+
+fn exemplo_composite() {
+    let composite = CompoundGraphic::new();
+    composite.add(Dot::new(1, 2));
+    composite.add(Dot::new(3, 4));
+    composite.draw();
+    composite.move_to(10, 20);
+}
+}
+
+// ===== PROXY =====
+// Controla acesso a outro objeto
+
+module proxy {
+
+contract Subject {
+    fn request();
+}
+
+entity RealSubject implements Subject {
+    fn request() {
+        println("RealSubject:处理请求");
+    }
+}
+
+entity Proxy implements Subject {
+    real_subject: RealSubject,
+    
+    fn new() -> Self {
+        Self { real_subject: RealSubject::new() }
+    }
+    
+    fn request(&self) {
+        if self.check_access() {
+            self.real_subject.request();
+            self.log_access();
+        }
+    }
+    
+    fn check_access() -> bool {
+        true
+    }
+    
+    fn log_access() {
+        println("Proxy: Logging request");
+    }
+}
+
+fn exemplo_proxy() {
+    let proxy: Subject = Proxy::new();
+    proxy.request();
+}
+}

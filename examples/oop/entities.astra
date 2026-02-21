@@ -1,0 +1,184 @@
+// ============================================
+// PROGRAMAÇÃO ORIENTADA A OBJETOS
+// ============================================
+
+// ===== ENTITY (CLASSE) =====
+
+entity Pessoa {
+    nome: str,
+    idade: i32,
+    
+    // Construtor
+    fn new(nome: str, idade: i32) -> Self {
+        Self { nome, idade }
+    }
+    
+    // Método de instância
+    fn cumprimentar(&self) -> str {
+        "Olá, sou " + self.nome
+    }
+    
+    // Método modificador
+    fn set_idade(&mut self, nova_idade: i32) {
+        self.idade = nova_idade;
+    }
+    
+    // Método estático
+    fn criar_default() -> Self {
+        Self { nome: "Anônimo", idade: 0 }
+    }
+}
+
+// ===== HERANÇA =====
+
+entity Animal {
+    nome: str,
+    
+    fn new(nome: str) -> Self {
+        Self { nome }
+    }
+    
+    virtual fn som() -> str {
+        "..."
+    }
+    
+    fn dormir(&self) {
+        println("{} está dormindo", self.nome);
+    }
+}
+
+entity Cao inherits Animal {
+    raca: str,
+    
+    fn new(nome: str, raca: str) -> Self {
+        Self { nome: nome, raca: raca }
+    }
+    
+    override fn som() -> str {
+        "Au au!"
+    }
+    
+    fn buscar() {
+        println("Buscando...");
+    }
+}
+
+entity Gato inherits Animal {
+    fn new(nome: str) -> Self {
+        Self { nome: nome }
+    }
+    
+    override fn som() -> str {
+        "Miau!"
+    }
+}
+
+// ===== CONTRACT (INTERFACE) =====
+
+contract Printable {
+    fn imprimir(&self) -> str;
+    fn obter_tipo() -> str;
+}
+
+contract Comparavel<T> {
+    fn comparar(&self, outro: &T) -> i32;
+}
+
+// ===== IMPLEMENTAÇÃO DE CONTRATO =====
+
+entity Retangulo implements Printable {
+    largura: f64,
+    altura: f64,
+    
+    fn new(largura: f64, altura: f64) -> Self {
+        Self { largura, altura }
+    }
+    
+    fn area(&self) -> f64 {
+        self.largura * self.altura
+    }
+    
+    // Implementação de Printable
+    fn imprimir(&self) -> str {
+        "Retangulo { largura: " + self.largura.to_string() + 
+        ", altura: " + self.altura.to_string() + " }"
+    }
+    
+    fn obter_tipo() -> str {
+        "Retangulo"
+    }
+}
+
+// ===== COMPOSIÇÃO =====
+
+entity Motor {
+    potencia: i32,
+    
+    fn new(potencia: i32) -> Self {
+        Self { potencia }
+    }
+}
+
+entity Carro {
+    modelo: str,
+    motor: Motor,  // Composição
+    
+    fn new(modelo: str, potencia: i32) -> Self {
+        Self { 
+            modelo: modelo,
+            motor: Motor::new(potencia)
+        }
+    }
+}
+
+// ===== ENCAPSULAMENTO =====
+
+entity ContaBancaria {
+    // Privado por padrão
+    saldo: f64,
+    titular: str,
+    
+    fn new(titular: str) -> Self {
+        Self { saldo: 0.0, titular: titular }
+    }
+    
+    pub fn depositar(&mut self, valor: f64) {
+        if valor > 0.0 {
+            self.saldo += valor;
+        }
+    }
+    
+    pub fn sacar(&mut self, valor: f64) -> bool {
+        if valor > 0.0 && self.saldo >= valor {
+            self.saldo -= valor;
+            return true;
+        }
+        false
+    }
+    
+    pub fn get_saldo(&self) -> f64 {
+        self.saldo
+    }
+}
+
+// ===== MAIN =====
+
+fn main() {
+    // Criar pessoa
+    let pessoa = Pessoa::new("João", 30);
+    println(pessoa.cumprimentar());
+    
+    // Usar herança
+    let cao = Cao::new("Rex", "Labrador");
+    println(cao.som());
+    cao.dormir();
+    
+    // Usar composição
+    let carro = Carro::new("Honda Civic", 150);
+    println("Modelo: {}", carro.modelo);
+    
+    // Usar encapsulamento
+    let mut conta = ContaBancaria::new("Maria");
+    conta.depositar(1000.0);
+    println("Saldo: {}", conta.get_saldo());
+}

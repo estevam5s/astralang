@@ -1,0 +1,25 @@
+[package]
+name = "astrac"
+version = "0.1.0"
+edition = "2021"
+description = "Compilador da linguagem AstraLang"
+authors = ["AstraLang Team"]
+license = "MIT"
+
+[dependencies]
+log = "0.4"
+env_logger = "0.10"
+clap = { version = "4.0", features = ["derive"] }
+thiserror = "1.0"
+
+[lib]
+name = "astrac_compiler"
+path = "src/lib.rs"
+
+[[bin]]
+name = "astrac"
+path = "src/main.rs"
+
+[features]
+default = []
+llvm = []

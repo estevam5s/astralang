@@ -1,0 +1,374 @@
+#!/usr/bin/env run
+// ============================================
+// APM - ASTRALANG PACKAGE MANAGER
+// ============================================
+
+module apm {
+
+// ===== CARACTERÍSTICAS PRINCIPAIS =====
+
+// - Versionamento semântico (semver)
+// - Resolução de dependências
+// - Registry oficial
+// - Pubicação de pacotes
+// - Cache local
+
+// ===== ESTRUTURA DE PACOTE =====
+
+pub struct Package {
+    name: str,
+    version: Version,
+    description: str,
+    authors: Vec<str>,
+    license: str,
+    repository: Option<str>,
+    dependencies: Vec<Dependency>,
+    dev_dependencies: Vec<Dependency>,
+    
+    // Metadata
+    keywords: Vec<str>,
+    categories: Vec<str>,
+}
+
+pub struct Version {
+    major: u32,
+    minor: u32,
+    patch: u32,
+    pre: Option<str>,
+    build: Option<str>,
+}
+
+impl Version {
+    /// Cria versão a partir de string "1.2.3"
+    pub fn parse(versao: str) -> Result<Self, VersionError> {
+        let partes = versao.split(".");
+        // Parse version
+    }
+    
+    /// Comparação semântica
+    pub fn comp(&self, outro: &Version) -> i32 {
+        if self.major != outro.major {
+            return if self.major > outro.major { 1 } else { -1 };
+        }
+        if self.minor != outro.minor {
+            return if self.minor > outro.minor { 1 } else { -1 };
+        }
+        if self.patch != outro.patch {
+            return if self.patch > outro.patch { 1 } else { -1 };
+        }
+        0
+    }
+    
+    /// Satisfaz range de versão?
+    pub fn satisfies(&self, range: &VersionRange) -> bool {
+        range.matches(self)
+    }
+}
+
+pub struct VersionRange {
+    comparator: str, // e.g., "^1.0.0", ">=1.0.0 <2.0.0"
+}
+
+impl VersionRange {
+    pub fn matches(&self, version: &Version) -> bool {
+        // Check if version satisfies range
+        true
+    }
+}
+
+pub struct Dependency {
+    name: str,
+    version: VersionRange,
+    optional: bool,
+}
+
+// ===== REGISTRY =====
+
+pub struct Registry {
+    base_url: str,
+    auth_token: Option<str>,
+}
+
+impl Registry {
+    pub fn oficial() -> Self {
+        Self {
+            base_url: "https://registry.astralang.dev",
+            auth_token: None,
+        }
+    }
+    
+    /// Busca pacote
+    pub fn search(&self, query: str) -> Result<Vec<SearchResult>, Error> {
+        // HTTP GET /search?q=query
+    }
+    
+    /// Obtém informações do pacote
+    pub fn get_package(&self, name: str) -> Result<PackageMeta, Error> {
+        // HTTP GET /package/name
+    }
+    
+    /// Baixa tarball do pacote
+    pub fn download(&self, name: str, version: &Version) -> Result<Tarball, Error> {
+        // HTTP GET /download/name/version
+    }
+    
+    /// Publica pacote
+    pub fn publish(&self, package: &Package, tarball: &Tarball) -> Result<(), Error> {
+        // HTTP PUT /publish with auth
+    }
+}
+
+pub struct SearchResult {
+    name: str,
+    description: str,
+    downloads: u64,
+    stars: u64,
+}
+
+pub struct PackageMeta {
+    name: str,
+    versions: Vec<Version>,
+    latest: Version,
+}
+
+pub struct Tarball {
+    data: Vec<u8>,
+    checksum: str,
+}
+
+// ===== RESOLVER =====
+
+pub struct Resolver {
+    registry: Registry,
+    packages_dir: Path,
+    cache: PackageCache,
+}
+
+impl Resolver {
+    pub fn new() -> Self {
+        Self {
+            registry: Registry::oficial(),
+            packages_dir: Path::new("./pkg"),
+            cache: PackageCache::new(),
+        }
+    }
+    
+    /// Resolve dependências
+    pub fn resolve(&mut self, root: &Package) -> Result<Resolution, Error> {
+        let mut resolved = Resolution::new();
+        
+        // DFS resolution
+        self.resolve_deps(root.dependencies, &mut resolved)?;
+        
+        Ok(resolved)
+    }
+    
+    fn resolve_deps(&mut self, deps: &[Dependency], resolved: &mut Resolution) -> Result<(), Error> {
+        for dep in deps {
+            // Check cache
+            if let Some(cached) = self.cache.get(&dep.name) {
+                resolved.add(dep.name.clone(), cached);
+                continue;
+            }
+            
+            // Fetch from registry
+            let meta = self.registry.get_package(&dep.name)?;
+            
+            // Find compatible version
+            let version = self.find_compatible(&meta.versions, &dep.version)?;
+            
+            // Download
+            let tarball = self.registry.download(&dep.name, &version)?;
+            
+            // Extract to cache
+            self.cache.store(&dep.name, &version, &tarball);
+            
+            resolved.add(dep.name.clone(), version);
+            
+            // Recursively resolve dependencies
+            let package = self.cache.get_package(&dep.name)?;
+            self.resolve_deps(&package.dependencies, resolved)?;
+        }
+        
+        Ok(())
+    }
+    
+    fn find_compatible(&self, versions: &[Version], range: &VersionRange) -> Result<Version, Error> {
+        // Find highest compatible version
+        for v in versions.iter().rev() {
+            if range.matches(v) {
+                return Ok(v.clone());
+            }
+        }
+        Err(Error::no_compatible_version())
+    }
+}
+
+pub struct Resolution {
+    packages: HashMap<str, Version>,
+}
+
+impl Resolution {
+    pub fn new() -> Self { Self { packages: HashMap::new() } }
+    pub fn add(&mut self, name: str, version: Version) { self.packages.insert(name, version); }
+}
+
+// ===== CACHE =====
+
+pub struct PackageCache {
+    cache_dir: Path,
+}
+
+impl PackageCache {
+    pub fn new() -> Self {
+        Self { cache_dir: Path::new("~/.astra/cache") }
+    }
+    
+    pub fn get(&self, name: &str) -> Option<Version> { None }
+    pub fn store(&self, name: &str, version: &Version, tarball: &Tarball) { }
+    pub fn get_package(&self, name: &str) -> Result<Package, Error> { Ok(Package::new()) }
+}
+
+// ===== ASTRALANG.TOML =====
+
+/*
+[package]
+name = "meu_pacote"
+version = "1.0.0"
+description = "Descrição do pacote"
+authors = ["Seu Nome <email@exemplo.com>"]
+license = "MIT"
+
+[dependencies]
+# Dependência simples
+minha_lib = "1.0.0"
+
+# Com range
+outra_lib = "^2.0.0"
+
+# Do Git
+git_lib = { git = "https://github.com/user/repo.git", branch = "main" }
+
+# Local
+local_lib = { path = "../local" }
+
+[dev-dependencies]
+test_lib = "1.0.0"
+
+[build]
+script = "build.astra"
+
+[features]
+default = ["feature1"]
+feature1 = []
+feature2 = []
+
+[profile.release]
+opt-level = 3
+lto = true
+*/
+
+// ===== COMANDOS =====
+
+pub struct CLI;
+
+impl CLI {
+    /// astrac new <template> <name> - Cria novo projeto
+    pub fn new(template: str, name: str) -> Result<(), Error> {
+        match template {
+            "app" => Self::new_app(name),
+            "lib" => Self::new_lib(name),
+            _ => Err(Error::template_invalido()),
+        }
+    }
+    
+    fn new_app(name: str) -> Result<(), Error> {
+        // Create app structure
+    }
+    
+    fn new_lib(name: str) -> Result<(), Error> {
+        // Create lib structure
+    }
+    
+    /// apm install <package> - Instala dependência
+    pub fn install(package: str) -> Result<(), Error> {
+        // Install package
+    }
+    
+    /// apm update - Atualiza dependências
+    pub fn update() -> Result<(), Error> {
+        // Update all dependencies
+    }
+    
+    /// apm remove <package> - Remove dependência
+    pub fn remove(package: str) -> Result<(), Error> {
+        // Remove package
+    }
+    
+    /// apm publish - Publica pacote
+    pub fn publish() -> Result<(), Error> {
+        // Publish to registry
+    }
+    
+    /// apm search <query> - Busca pacotes
+    pub fn search(query: str) -> Result<Vec<SearchResult>, Error> {
+        let registry = Registry::oficial();
+        registry.search(query)
+    }
+    
+    /// apm login - Login no registry
+    pub fn login(token: str) -> Result<(), Error> {
+        // Store token
+    }
+    
+    /// apm logout - Logout do registry
+    pub fn logout() -> Result<(), Error> {
+        // Remove token
+    }
+}
+
+// ===== ERROS =====
+
+pub struct Error {
+    message: str,
+}
+
+impl Error {
+    fn no_compatible_version() -> Self { Self { message: "No compatible version".to_string() } }
+    fn template_invalido() -> Self { Self { message: "Invalid template".to_string() } }
+}
+}
+
+// ============================================
+// EXEMPLO DE USO
+// ============================================
+
+/*
+
+# Criar novo projeto
+$ astrac new app meu_projeto
+
+# Adicionar dependência
+$ cd meu_projeto
+$ apm install serde
+$ apm install json = "^1.0"
+
+# Atualizar dependências
+$ apm update
+
+# Remover dependência
+$ apm remove serde
+
+# Buscar pacotes
+$ apm search http
+
+# Publicar pacote
+$ apm login <token>
+$ apm publish
+
+# Build
+$ astrac build
+
+# Run
+$ astrac run
+*/
