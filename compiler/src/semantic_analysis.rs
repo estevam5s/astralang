@@ -454,17 +454,40 @@ impl SemanticAnalyzer {
                 self.validate_node(obj)?;
                 self.validate_node(index)?;
             }
-            Expr::FieldAccess(obj, _) => {
+            Expr::FieldAccess(obj, field_name) => {
                 self.validate_node(obj)?;
+                // Validate that the field exists in the struct
+                if let ASTNode::Expr(Expr::Identifier(type_name)) = obj.as_ref() {
+                    if let Some(fields) = self.struct_fields.get(type_name) {
+                        let field_exists = fields.iter().any(|(name, _, _)| name == field_name);
+                        if !field_exists {
+                            self.errors.push(CompileError {
+                                message: format!(
+                                    "Struct '{}' has no field '{}'",
+                                    type_name, field_name
+                                ),
+                                line: 0,
+                                column: 0,
+                                filename: String::new(),
+                            });
+                        }
+                    }
+                }
             }
-            Expr::MethodCall(obj, _, args) => {
+            Expr::MethodCall(obj, method_name, args) => {
                 self.validate_node(obj)?;
+                // Validate method call
+                if let ASTNode::Expr(Expr::Identifier(type_name)) = obj.as_ref() {
+                    // For now, method validation is basic
+                    // In a full implementation, we'd check contract/trait implementations
+                }
                 for arg in args {
                     self.validate_node(arg)?;
                 }
             }
-            Expr::StaticCall(obj, _, args) => {
+            Expr::StaticCall(obj, type_name, args) => {
                 self.validate_node(obj)?;
+                // Validate static method call
                 for arg in args {
                     self.validate_node(arg)?;
                 }
@@ -509,8 +532,13 @@ impl SemanticAnalyzer {
                 self.validate_node(right)?;
             }
             Expr::StructLiteral(name, fields) => {
+                let type_name = if name == "Self" {
+                    self.this_type.clone().unwrap_or_else(|| name.clone())
+                } else {
+                    name.clone()
+                };
+
                 let is_valid = if name == "Self" {
-                    // Inside impl blocks, Self refers to the current type
                     self.this_type.is_some()
                 } else {
                     self.struct_fields.contains_key(name)
@@ -524,6 +552,22 @@ impl SemanticAnalyzer {
                         column: 0,
                         filename: String::new(),
                     });
+                } else if let Some(struct_fields) = self.struct_fields.get(&type_name) {
+                    // Validate that all fields in the literal exist in the struct
+                    for field in fields {
+                        let field_exists = struct_fields.iter().any(|(n, _, _)| n == &field.name);
+                        if !field_exists {
+                            self.errors.push(CompileError {
+                                message: format!(
+                                    "Struct '{}' não tem campo '{}'",
+                                    type_name, field.name
+                                ),
+                                line: 0,
+                                column: 0,
+                                filename: String::new(),
+                            });
+                        }
+                    }
                 }
                 for field in fields {
                     self.validate_node(&field.value)?;

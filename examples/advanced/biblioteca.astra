@@ -1,0 +1,59 @@
+// ============================================
+// EXEMPLO AVANÇADO: Sistema de Biblioteca
+// Demonstrates: Structs, Methods, Impl
+// ============================================
+
+struct ItemBiblioteca {
+    titulo: String,
+    autor: String,
+    ano: i32,
+}
+
+impl ItemBiblioteca {
+    fn novo(titulo: String, autor: String, ano: i32) -> Self {
+        Self {
+            titulo: titulo,
+            autor: autor,
+            ano: ano,
+        }
+    }
+    
+    fn exibir(&self) {
+        println("Titulo: {}", self.titulo);
+        println("Autor: {}", self.autor);
+        println("Ano: {}", self.ano);
+    }
+}
+
+struct Biblioteca {
+    total: i64,
+}
+
+impl Biblioteca {
+    fn nova() -> Self {
+        Self { total: 0 }
+    }
+    
+    fn adicionar(&mut self) {
+        self.total = self.total + 1;
+    }
+    
+    fn contar(&self) -> i64 {
+        self.total
+    }
+}
+
+fn main() {
+    println("=== Biblioteca ===");
+    
+    let mut biblio = Biblioteca.nova();
+    biblio.adicionar();
+    biblio.adicionar();
+    
+    println("Total: {}", biblio.contar());
+    
+    let livro = ItemBiblioteca.novo("Design Patterns".to_string(), "Gang of Four".to_string(), 1994);
+    livro.exibir();
+    
+    println("=== Fim ===");
+}

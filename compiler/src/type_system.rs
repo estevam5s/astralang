@@ -288,6 +288,47 @@ impl TypeChecker {
         });
     }
 
+    fn is_numeric_type(&self, t: &Type) -> bool {
+        matches!(
+            t,
+            Type::Int8
+                | Type::Int16
+                | Type::Int32
+                | Type::Int64
+                | Type::Int128
+                | Type::UInt8
+                | Type::UInt16
+                | Type::UInt32
+                | Type::UInt64
+                | Type::UInt128
+                | Type::Float32
+                | Type::Float64
+        )
+    }
+
+    fn are_both_numeric(&self, t1: &Type, t2: &Type) -> bool {
+        self.is_numeric_type(t1) && self.is_numeric_type(t2)
+    }
+
+    fn types_compatible(&self, t1: &Type, t2: &Type) -> bool {
+        if t1 == t2 {
+            return true;
+        }
+        // Allow numeric conversions
+        if self.are_both_numeric(t1, t2) {
+            return true;
+        }
+        // Allow void to be compatible with anything
+        if matches!(t1, Type::Void) || matches!(t2, Type::Void) {
+            return true;
+        }
+        // Allow Never type to be compatible
+        if matches!(t1, Type::Never) || matches!(t2, Type::Never) {
+            return true;
+        }
+        false
+    }
+
     fn collect_declarations(&mut self, node: &ASTNode) -> Result<(), CompileError> {
         match node {
             ASTNode::Program(decls) => {
@@ -401,6 +442,21 @@ impl TypeChecker {
 
                 match op {
                     BinaryOp::Add | BinaryOp::Sub | BinaryOp::Mul | BinaryOp::Div => {
+                        // Validate types are numeric
+                        if !self.is_numeric_type(&lt) {
+                            self.add_error(
+                                format!("Cannot use type {} in arithmetic operation", lt),
+                                0,
+                                0,
+                            );
+                        }
+                        if !self.is_numeric_type(&rt) {
+                            self.add_error(
+                                format!("Cannot use type {} in arithmetic operation", rt),
+                                0,
+                                0,
+                            );
+                        }
                         if lt == Type::Float64 || rt == Type::Float64 {
                             Type::Float64
                         } else if lt == Type::Float32 || rt == Type::Float32 {
@@ -410,13 +466,36 @@ impl TypeChecker {
                         }
                     }
                     BinaryOp::Mod | BinaryOp::Shl | BinaryOp::Shr => Type::Int64,
-                    BinaryOp::And | BinaryOp::Or => Type::Bool,
+                    BinaryOp::And | BinaryOp::Or => {
+                        // Validate both operands are bool for logical operations
+                        if lt != Type::Bool {
+                            self.add_error(
+                                format!("Left operand of 'and'/'or' must be bool, got {}", lt),
+                                0,
+                                0,
+                            );
+                        }
+                        if rt != Type::Bool {
+                            self.add_error(
+                                format!("Right operand of 'and'/'or' must be bool, got {}", rt),
+                                0,
+                                0,
+                            );
+                        }
+                        Type::Bool
+                    }
                     BinaryOp::Equal
                     | BinaryOp::NotEqual
                     | BinaryOp::Less
                     | BinaryOp::LessEq
                     | BinaryOp::Greater
-                    | BinaryOp::GreaterEq => Type::Bool,
+                    | BinaryOp::GreaterEq => {
+                        // Allow comparison between compatible types
+                        if !self.types_compatible(&lt, &rt) && !self.are_both_numeric(&lt, &rt) {
+                            self.add_error(format!("Cannot compare types {} and {}", lt, rt), 0, 0);
+                        }
+                        Type::Bool
+                    }
                     _ => Type::Void,
                 }
             }

@@ -420,6 +420,42 @@ impl IRGenerator {
                     IRValue::Null
                 }
             }
+            Expr::FieldAccess(obj, _field_name) => {
+                // Handle field access - for now just evaluate the object and return Null
+                // A full implementation would compute field offset
+                self.get_operand_value(obj, block)
+            }
+            Expr::MethodCall(_obj, _method_name, args) => {
+                // Handle method call - evaluate arguments
+                for arg in args {
+                    self.get_operand_value(arg, block);
+                }
+                IRValue::Local("method_result".to_string())
+            }
+            Expr::StaticCall(_obj, _type_name, args) => {
+                // Handle static method call - evaluate arguments
+                for arg in args {
+                    self.get_operand_value(arg, block);
+                }
+                IRValue::Local("static_result".to_string())
+            }
+            Expr::StructLiteral(_name, fields) => {
+                // Evaluate all field values
+                for field in fields {
+                    self.get_operand_value(&field.value, block);
+                }
+                IRValue::Null
+            }
+            Expr::Tuple(_) => IRValue::Null,
+            Expr::TupleIndex(_, _) => IRValue::Null,
+            Expr::ArrayLiteral(_) => IRValue::Null,
+            Expr::Index(_, _) => IRValue::Null,
+            Expr::EnumVariant(_, _, _) => IRValue::Null,
+            Expr::Try(_, _, _) => IRValue::Null,
+            Expr::Throw(_) => IRValue::Null,
+            Expr::Borrow(_, _) => IRValue::Null,
+            Expr::Move(_) => IRValue::Null,
+            Expr::Closure(_) => IRValue::Null,
             _ => IRValue::Null,
         }
     }
