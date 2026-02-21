@@ -40,6 +40,7 @@ impl TypeChecker {
         Ok(())
     }
 
+    #[allow(dead_code)]
     fn add_error(&mut self, message: String, line: usize, column: usize) {
         self.errors.push(CompileError {
             message,

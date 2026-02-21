@@ -57,7 +57,7 @@ pub struct IRBlock {
 
 pub struct IRGenerator {
     module: IRModule,
-    register_counter: usize,
+    _register_counter: usize,
 }
 
 impl IRGenerator {
@@ -68,7 +68,7 @@ impl IRGenerator {
                 globals: std::collections::HashMap::new(),
                 strings: Vec::new(),
             },
-            register_counter: 0,
+            _register_counter: 0,
         }
     }
 
@@ -77,9 +77,10 @@ impl IRGenerator {
         self.module
     }
 
+    #[allow(dead_code)]
     fn new_register(&mut self) -> IRValue {
-        self.register_counter += 1;
-        IRValue::Register(self.register_counter - 1)
+        self._register_counter += 1;
+        IRValue::Register(self._register_counter - 1)
     }
 
     fn visit_node(&mut self, node: &ASTNode) -> IRValue {
@@ -103,7 +104,7 @@ impl IRGenerator {
                     blocks: Vec::new(),
                 };
 
-                if let Some(body) = &func.body {
+                if let Some(_body) = &func.body {
                     let mut block = IRBlock {
                         label: "entry".to_string(),
                         instructions: Vec::new(),
@@ -127,6 +128,6 @@ impl IRGenerator {
 }
 
 pub fn generate_ir(ast: &ASTNode) -> IRModule {
-    let mut generator = IRGenerator::new();
+    let generator = IRGenerator::new();
     generator.generate(ast)
 }

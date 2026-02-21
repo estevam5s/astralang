@@ -8,8 +8,8 @@ use crate::CompileError;
 /// Escopo de símbolos
 #[derive(Clone)]
 pub struct Scope {
-    parent: Option<usize>,
-    symbols: std::collections::HashMap<String, Symbol>,
+    _parent: Option<usize>,
+    _symbols: std::collections::HashMap<String, Symbol>,
 }
 
 /// Símbolo no escopo
@@ -38,21 +38,21 @@ pub enum SymbolKind {
 }
 
 pub struct SemanticAnalyzer {
-    scopes: Vec<Scope>,
-    current_scope: usize,
+    _scopes: Vec<Scope>,
+    _current_scope: usize,
     errors: Vec<CompileError>,
 }
 
 impl SemanticAnalyzer {
     pub fn new() -> Self {
         let global_scope = Scope {
-            parent: None,
-            symbols: std::collections::HashMap::new(),
+            _parent: None,
+            _symbols: std::collections::HashMap::new(),
         };
 
         Self {
-            scopes: vec![global_scope],
-            current_scope: 0,
+            _scopes: vec![global_scope],
+            _current_scope: 0,
             errors: Vec::new(),
         }
     }

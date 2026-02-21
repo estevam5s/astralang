@@ -582,6 +582,7 @@ impl Parser {
         }))
     }
 
+    #[allow(dead_code)]
     fn trait_declaration(&mut self) -> Result<ASTNode, CompileError> {
         let _ = self.advance();
         let name_token = self.consume(TokenType::Identifier, "Esperado nome do trait")?;
