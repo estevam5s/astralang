@@ -315,16 +315,6 @@ impl IRGenerator {
                         }
                     }
                     let call_val = IRValue::Local("result".to_string());
-                    block.instructions.push((
-                        IROp::Call(func_name.clone(), ir_args),
-                        "call".to_string(),
-                    ));
-                    call_val
-                } else {
-                    IRValue::Null
-                }
-            }
-                    let call_val = IRValue::Local("result".to_string());
                     block
                         .instructions
                         .push((IROp::Call(func_name.clone(), ir_args), "call".to_string()));
@@ -333,7 +323,6 @@ impl IRGenerator {
                     IRValue::Null
                 }
             }
-
             _ => IRValue::Null,
         }
     }
