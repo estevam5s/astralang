@@ -887,13 +887,13 @@ impl Parser {
         let _ = self.advance();
 
         let label = if self.check(TokenType::Identifier) {
-            let name_token = self.peek();
+            let name = self.peek().lexeme.clone();
             let next_token = self.tokens.get(self.current + 1);
             if let Some(next) = next_token {
                 if next.type_ == TokenType::Colon {
                     self.advance();
                     self.advance();
-                    Some(name_token.lexeme.clone())
+                    Some(name)
                 } else {
                     None
                 }
@@ -913,13 +913,13 @@ impl Parser {
         let _ = self.advance();
 
         let label = if self.check(TokenType::Identifier) {
-            let name_token = self.peek();
+            let name = self.peek().lexeme.clone();
             let next_token = self.tokens.get(self.current + 1);
             if let Some(next) = next_token {
                 if next.type_ == TokenType::Colon {
                     self.advance();
                     self.advance();
-                    Some(name_token.lexeme.clone())
+                    Some(name)
                 } else {
                     None
                 }
@@ -944,13 +944,13 @@ impl Parser {
         let _ = self.advance();
 
         let label = if self.check(TokenType::Identifier) {
-            let name_token = self.peek();
+            let name = self.peek().lexeme.clone();
             let next_token = self.tokens.get(self.current + 1);
             if let Some(next) = next_token {
                 if next.type_ == TokenType::Colon {
                     self.advance();
                     self.advance();
-                    Some(name_token.lexeme.clone())
+                    Some(name)
                 } else {
                     None
                 }

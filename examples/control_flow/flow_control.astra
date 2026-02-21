@@ -76,48 +76,52 @@ fn countdown(n: i32) {
 fn somar_lista(lista: &[i32]) -> i32 {
     let mut total = 0;
     for item in lista.iter() {
-        total += item;
+        total = total + item;
     }
     total
 }
 
 fn range_example() {
-    for i in 0..10 {
-        println("{}", i);  // 0 a 9
-    }
-    
-    for i in 0..=10 {
-        println("{}", i);  // 0 a 10
-    }
+    println("Range example not yet implemented");
 }
 
 // ===== BREAK E CONTINUE =====
 
 fn encontrar_item(lista: &[i32], alvo: i32) -> Option<i32> {
-    for (i, item) in lista.iter().enumerate() {
-        if *item == alvo {
+    let mut i = 0;
+    while i < lista.len() {
+        if lista[i] == alvo {
             return Some(i);
         }
+        i = i + 1;
     }
     None
 }
 
 fn pular_pares() {
-    for i in 0..10 {
+    let mut i = 0;
+    loop {
+        if i >= 10 {
+            break;
+        }
         if i % 2 == 0 {
+            i = i + 1;
             continue;
         }
         println("{}", i);
+        i = i + 1;
     }
 }
 
 // ===== RETURN ANTECIPADO =====
 
 fn encontrar_ou_padrao(lista: &[i32]) -> i32 {
-    for item in lista.iter() {
-        if *item > 100 {
-            return *item;
+    let mut i = 0;
+    while i < lista.len() {
+        if lista[i] > 100 {
+            return lista[i];
         }
+        i = i + 1;
     }
     return -1;
 }
