@@ -197,7 +197,11 @@ impl CodeGen {
             Type::Reference(t) => format!("{}*", self.llvm_type(t)),
             Type::Pointer(t) => format!("{}*", self.llvm_type(t)),
             Type::Array(t, size) => format!("[{} x {}]", size.unwrap_or(0), self.llvm_type(t)),
-            Type::Slice(t) => format!("{}*", self.llvm_type(t)),
+            Type::Slice(t) => format!("{}*, i64", self.llvm_type(t)),
+            Type::Tuple(types) => {
+                let total_size: usize = types.iter().map(|_| 8).sum();
+                format!("[{} x i8]", total_size)
+            }
             Type::Function(ret, args) => {
                 let ret_str = self.llvm_type(ret);
                 let args_str: Vec<String> = args.iter().map(|a| self.llvm_type(a)).collect();
@@ -205,6 +209,9 @@ impl CodeGen {
             }
             Type::Named(n) => format!("%{}", n),
             Type::Generic(n, _) => format!("%{}", n),
+            Type::Enum(n) => format!("i32"),
+            Type::SelfType => "i8*".to_string(),
+            Type::Contract(n) => format!("%{}", n),
             Type::Never => "void".to_string(),
         }
     }

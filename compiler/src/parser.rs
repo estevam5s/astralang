@@ -226,6 +226,12 @@ impl Parser {
             None
         };
 
+        let has_self = params.iter().any(|p| p.name == "self");
+        let self_is_ref = params
+            .iter()
+            .any(|p| matches!(p.param_type, Type::Reference(_)));
+        let self_is_mut = params.iter().any(|p| p.is_mut);
+
         let body = if self.check(TokenType::LBrace) {
             Some(self.block()?)
         } else {
@@ -241,13 +247,11 @@ impl Parser {
             is_async,
             is_virtual: false,
             generics,
-            is_method: params.iter().any(|p| p.name == "self"),
+            is_method: has_self,
             is_static: false,
-            has_self: params.iter().any(|p| p.name == "self"),
-            self_is_ref: params
-                .iter()
-                .any(|p| matches!(p.param_type, Type::Reference(_))),
-            self_is_mut: params.iter().any(|p| p.is_mut),
+            has_self,
+            self_is_ref,
+            self_is_mut,
             lifetime: None,
             where_clause: Vec::new(),
         }))
@@ -524,6 +528,12 @@ impl Parser {
             None
         };
 
+        let has_self = params.iter().any(|p| p.name == "self");
+        let self_is_ref = params
+            .iter()
+            .any(|p| matches!(p.param_type, Type::Reference(_)));
+        let self_is_mut = params.iter().any(|p| p.is_mut);
+
         self.consume(
             TokenType::Semicolon,
             "Esperado ';' após assinatura do método",
@@ -538,13 +548,11 @@ impl Parser {
             is_async: false,
             is_virtual: false,
             generics: Vec::new(),
-            is_method: false,
+            is_method: has_self,
             is_static: false,
-            has_self: params.iter().any(|p| p.name == "self"),
-            self_is_ref: params
-                .iter()
-                .any(|p| matches!(p.param_type, Type::Reference(_))),
-            self_is_mut: params.iter().any(|p| p.is_mut),
+            has_self,
+            self_is_ref,
+            self_is_mut,
             lifetime: None,
             where_clause: Vec::new(),
         })
@@ -1357,7 +1365,7 @@ impl Parser {
 
                 // Check for slice range [start..end] or [start..=end]
                 if self.check(TokenType::DotDot) || self.check(TokenType::DotDotEqual) {
-                    let inclusive = self.check(TokenType::DotDotEqual);
+                    let _inclusive = self.check(TokenType::DotDotEqual);
                     self.advance();
 
                     let end = if self.check(TokenType::RBracket) {
