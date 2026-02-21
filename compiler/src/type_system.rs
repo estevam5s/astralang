@@ -392,7 +392,7 @@ impl TypeChecker {
                 }
                 Type::Void
             }
-            Expr::MethodCall(obj, method, args) => {
+            Expr::MethodCall(obj, method, _args) => {
                 let obj_type = self.infer_node(obj);
                 if let Type::Named(name) = obj_type {
                     if let Some(fields) = self.struct_fields.get(&name) {

@@ -250,9 +250,6 @@ impl CodeGen {
                 let ty_str = self.llvm_type(ty);
                 self.add(&format!("  %result = alloca {}", ty_str));
             }
-            IROp::Br(label) => {
-                self.add(&format!("  br label %{}", label));
-            }
             IROp::CondBr(cond, then_label, else_label) => {
                 self.add(&format!(
                     "  br i1 {}, label %{}, label %{}",
@@ -260,13 +257,6 @@ impl CodeGen {
                     then_label,
                     else_label
                 ));
-            }
-            IROp::Ret(val) => {
-                if let Some(v) = val {
-                    self.add(&format!("  ret i64 {}", self.value_to_string(v)));
-                } else {
-                    self.add("  ret void");
-                }
             }
             IROp::Phi(_) => {
                 self.add("  %result = phi i64 [ 0, %entry ]");

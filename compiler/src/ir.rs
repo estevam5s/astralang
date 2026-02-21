@@ -81,7 +81,9 @@ pub struct IRBlock {
 }
 
 pub struct IRGenerator {
+    #[allow(dead_code)]
     module: IRModule,
+    #[allow(dead_code)]
     register_counter: usize,
     string_counter: usize,
     block_counter: usize,
@@ -109,6 +111,7 @@ impl IRGenerator {
         self.module
     }
 
+    #[allow(dead_code)]
     fn new_register(&mut self) -> IRValue {
         self.register_counter += 1;
         IRValue::Register(self.register_counter - 1)
@@ -121,6 +124,7 @@ impl IRGenerator {
         name
     }
 
+    #[allow(dead_code)]
     fn new_block(&mut self) -> String {
         self.block_counter += 1;
         format!("bb.{}", self.block_counter - 1)
@@ -239,70 +243,98 @@ impl IRGenerator {
         }
     }
 
-    fn visit_expr_block(&mut self, expr: &Expr, block: &mut IRBlock) {
+    fn visit_expr_block(&mut self, expr: &Expr, block: &mut IRBlock) -> IRValue {
         match expr {
             Expr::Literal(lit) => match lit {
                 Literal::Int(n) => {
+                    let val = IRValue::Constant(IRConstant::Int(*n as i64));
                     block.instructions.push((
-                        IROp::Store(
-                            IRValue::Constant(IRConstant::Int(*n as i64)),
-                            IRValue::Local("tmp".to_string()),
-                        ),
+                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
                         "lit".to_string(),
                     ));
+                    val
                 }
                 Literal::Float(f) => {
+                    let val = IRValue::Constant(IRConstant::Float(*f));
                     block.instructions.push((
-                        IROp::Store(
-                            IRValue::Constant(IRConstant::Float(*f)),
-                            IRValue::Local("tmp".to_string()),
-                        ),
+                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
                         "lit".to_string(),
                     ));
+                    val
                 }
                 Literal::Bool(b) => {
+                    let val = IRValue::Constant(IRConstant::Bool(*b));
                     block.instructions.push((
-                        IROp::Store(
-                            IRValue::Constant(IRConstant::Bool(*b)),
-                            IRValue::Local("tmp".to_string()),
-                        ),
+                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
                         "lit".to_string(),
                     ));
+                    val
                 }
                 Literal::Char(c) => {
+                    let val = IRValue::Constant(IRConstant::Int(*c as i64));
                     block.instructions.push((
-                        IROp::Store(
-                            IRValue::Constant(IRConstant::Int(*c as i64)),
-                            IRValue::Local("tmp".to_string()),
-                        ),
+                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
                         "lit".to_string(),
                     ));
+                    val
                 }
                 Literal::Str(s) => {
                     let name = self.new_string(s);
+                    let val = IRValue::Global(name);
                     block.instructions.push((
-                        IROp::Store(IRValue::Global(name), IRValue::Local("tmp".to_string())),
+                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
                         "lit".to_string(),
                     ));
+                    val
                 }
                 Literal::Null => {
+                    let val = IRValue::Constant(IRConstant::Null);
                     block.instructions.push((
-                        IROp::Store(
-                            IRValue::Constant(IRConstant::Null),
-                            IRValue::Local("tmp".to_string()),
-                        ),
+                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
                         "lit".to_string(),
                     ));
+                    val
                 }
             },
 
             Expr::Identifier(name) => {
+                let val = IRValue::Local(name.clone());
                 block
                     .instructions
-                    .push((IROp::Load(IRValue::Local(name.clone())), name.clone()));
+                    .push((IROp::Load(val.clone()), name.clone()));
+                val
             }
 
-            _ => {}
+            Expr::Call(func, args) => {
+                if let ASTNode::Expr(Expr::Identifier(func_name)) = func.as_ref() {
+                    let mut ir_args: Vec<IRValue> = Vec::new();
+                    for arg in args {
+                        if let ASTNode::Expr(e) = arg {
+                            let arg_val = self.visit_expr_block(e, block);
+                            ir_args.push(arg_val);
+                        }
+                    }
+                    let call_val = IRValue::Local("result".to_string());
+                    block.instructions.push((
+                        IROp::Call(func_name.clone(), ir_args),
+                        "call".to_string(),
+                    ));
+                    call_val
+                } else {
+                    IRValue::Null
+                }
+            }
+                    let call_val = IRValue::Local("result".to_string());
+                    block
+                        .instructions
+                        .push((IROp::Call(func_name.clone(), ir_args), "call".to_string()));
+                    call_val
+                } else {
+                    IRValue::Null
+                }
+            }
+
+            _ => IRValue::Null,
         }
     }
 }
