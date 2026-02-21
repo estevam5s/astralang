@@ -252,9 +252,10 @@ impl IRGenerator {
                 is_mut: _,
             } => {
                 let val = self.visit_node(value);
+                let var_type = self.infer_type_from_value(&val);
                 block
                     .instructions
-                    .push((IROp::Alloca(Type::Int64), name.clone()));
+                    .push((IROp::Alloca(var_type), name.clone()));
                 block.instructions.push((
                     IROp::Store(val, IRValue::Local(name.clone())),
                     "store".to_string(),
@@ -282,67 +283,32 @@ impl IRGenerator {
         }
     }
 
+    fn infer_type_from_value(&self, val: &IRValue) -> Type {
+        match val {
+            IRValue::Constant(IRConstant::Int(_)) => Type::Int64,
+            IRValue::Constant(IRConstant::Float(_)) => Type::Float64,
+            IRValue::Constant(IRConstant::Bool(_)) => Type::Bool,
+            IRValue::Constant(IRConstant::String(_)) => Type::String,
+            IRValue::Constant(IRConstant::Null) => Type::Pointer(Box::new(Type::Void)),
+            _ => Type::Int64,
+        }
+    }
+
     fn visit_expr_block(&mut self, expr: &Expr, block: &mut IRBlock) -> IRValue {
         match expr {
             Expr::Literal(lit) => match lit {
-                Literal::Int(n) => {
-                    let val = IRValue::Constant(IRConstant::Int(*n as i64));
-                    block.instructions.push((
-                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
-                        "lit".to_string(),
-                    ));
-                    val
-                }
-                Literal::Float(f) => {
-                    let val = IRValue::Constant(IRConstant::Float(*f));
-                    block.instructions.push((
-                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
-                        "lit".to_string(),
-                    ));
-                    val
-                }
-                Literal::Bool(b) => {
-                    let val = IRValue::Constant(IRConstant::Bool(*b));
-                    block.instructions.push((
-                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
-                        "lit".to_string(),
-                    ));
-                    val
-                }
-                Literal::Char(c) => {
-                    let val = IRValue::Constant(IRConstant::Int(*c as i64));
-                    block.instructions.push((
-                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
-                        "lit".to_string(),
-                    ));
-                    val
-                }
+                Literal::Int(n) => IRValue::Constant(IRConstant::Int(*n as i64)),
+                Literal::Float(f) => IRValue::Constant(IRConstant::Float(*f)),
+                Literal::Bool(b) => IRValue::Constant(IRConstant::Bool(*b)),
+                Literal::Char(c) => IRValue::Constant(IRConstant::Int(*c as i64)),
                 Literal::Str(s) => {
                     let name = self.new_string(s);
-                    let val = IRValue::Global(name);
-                    block.instructions.push((
-                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
-                        "lit".to_string(),
-                    ));
-                    val
+                    IRValue::Global(name)
                 }
-                Literal::Null => {
-                    let val = IRValue::Constant(IRConstant::Null);
-                    block.instructions.push((
-                        IROp::Store(val.clone(), IRValue::Local("tmp".to_string())),
-                        "lit".to_string(),
-                    ));
-                    val
-                }
+                Literal::Null => IRValue::Constant(IRConstant::Null),
             },
 
-            Expr::Identifier(name) => {
-                let val = IRValue::Local(name.clone());
-                block
-                    .instructions
-                    .push((IROp::Load(val.clone()), name.clone()));
-                val
-            }
+            Expr::Identifier(name) => IRValue::Local(name.clone()),
 
             Expr::Call(func, args) => {
                 if let ASTNode::Expr(Expr::Identifier(func_name)) = func.as_ref() {

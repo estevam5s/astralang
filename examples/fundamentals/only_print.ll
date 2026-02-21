@@ -7,7 +7,6 @@ target triple = "x86_64-apple-darwin"
 define void @_astrac_start (
 ) {
 entry:
-  store i64 @str.0, i64* %tmp
   %result = call i64 @println(@str.0)
   ret void
 }
