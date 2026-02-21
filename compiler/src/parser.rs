@@ -227,6 +227,7 @@ impl Parser {
 
         let return_type = if self.check(TokenType::Arrow) {
             self.advance();
+            eprintln!("[DEBUG] Parsing return type, current: {:?}", self.peek());
             Some(self.type_()?)
         } else {
             None
@@ -264,6 +265,8 @@ impl Parser {
     }
 
     fn parameter(&mut self) -> Result<Param, CompileError> {
+        eprintln!("[DEBUG] parameter: current token: {:?}", self.peek());
+
         // Check for self parameter
         if self.check(TokenType::KwSelf) {
             self.advance();
@@ -277,6 +280,7 @@ impl Parser {
 
         // Check for &self or &mut self
         if self.check(TokenType::Ampersand) {
+            eprintln!("[DEBUG] Found Ampersand, checking next...");
             self.advance();
             let is_mut = if self.check(TokenType::KwMut) {
                 self.advance();
@@ -286,6 +290,7 @@ impl Parser {
             };
 
             if self.check(TokenType::KwSelf) {
+                eprintln!("[DEBUG] Found &self!");
                 self.advance();
                 return Ok(Param {
                     name: "self".to_string(),
@@ -529,6 +534,7 @@ impl Parser {
 
         let return_type = if self.check(TokenType::Arrow) {
             self.advance();
+            eprintln!("[DEBUG] Parsing return type, current: {:?}", self.peek());
             Some(self.type_()?)
         } else {
             None
@@ -664,10 +670,20 @@ impl Parser {
 
         let mut methods = Vec::new();
         while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            eprintln!("[DEBUG] Impl block loop, current token: {:?}", self.peek());
             if self.check(TokenType::KwFn) {
-                match self.function_declaration() {
-                    Ok(ASTNode::Function(f)) => methods.push(f),
-                    _ => {}
+                let result = self.function_declaration();
+                match result {
+                    Ok(ASTNode::Function(f)) => {
+                        eprintln!("[DEBUG] Parsed function: {}", f.name);
+                        methods.push(f);
+                    }
+                    Ok(other) => {
+                        eprintln!("[DEBUG] Got non-function node: {:?}", other);
+                    }
+                    Err(e) => {
+                        eprintln!("[DEBUG] Error parsing function: {:?}", e);
+                    }
                 }
             } else {
                 self.advance();
@@ -1492,6 +1508,12 @@ impl Parser {
             return Ok(ASTNode::Expr(Expr::Literal(Literal::Null)));
         }
 
+        // Handle 'self' as identifier (for method calls)
+        if self.check(TokenType::KwSelf) {
+            let t = self.advance();
+            return Ok(ASTNode::Expr(Expr::Identifier(t.lexeme.clone())));
+        }
+
         if self.check(TokenType::Identifier) {
             let t = self.advance();
             let lexeme = t.lexeme.clone();
@@ -1514,6 +1536,7 @@ impl Parser {
                 || lexeme == "char"
                 || lexeme == "void"
                 || lexeme == "String"
+                || lexeme == "Self"
             {
                 // É um tipo, retornar como identifier
             }
@@ -1531,13 +1554,15 @@ impl Parser {
                     lookahead_idx += 1;
                 }
 
-                // Check if we have "identifier :" pattern (field)
+                // Check if we have "identifier :" pattern (field) OR shorthand "identifier" pattern
                 let is_struct_literal = if lookahead_idx < tokens.len() {
                     let next_token = &tokens[lookahead_idx];
                     next_token.type_ == TokenType::Identifier && {
-                        // Look for colon after identifier
+                        // Look for colon after identifier OR just identifier followed by comma/brace
                         lookahead_idx + 1 < tokens.len()
-                            && tokens[lookahead_idx + 1].type_ == TokenType::Colon
+                            && (tokens[lookahead_idx + 1].type_ == TokenType::Colon
+                                || tokens[lookahead_idx + 1].type_ == TokenType::Comma
+                                || tokens[lookahead_idx + 1].type_ == TokenType::RBrace)
                     }
                 } else {
                     false

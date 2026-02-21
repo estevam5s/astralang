@@ -503,9 +503,15 @@ impl SemanticAnalyzer {
                 self.validate_node(right)?;
             }
             Expr::StructLiteral(name, fields) => {
-                if !self.struct_fields.contains_key(name)
-                    && !self.this_type.as_ref().map_or(false, |t| t == name)
-                {
+                let is_valid = if name == "Self" {
+                    // Inside impl blocks, Self refers to the current type
+                    self.this_type.is_some()
+                } else {
+                    self.struct_fields.contains_key(name)
+                        || self.this_type.as_ref().map_or(false, |t| t == name)
+                };
+
+                if !is_valid {
                     self.errors.push(CompileError {
                         message: format!("Struct '{}' não encontrado", name),
                         line: 0,
