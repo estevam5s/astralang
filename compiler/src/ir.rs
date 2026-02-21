@@ -88,6 +88,7 @@ pub struct IRGenerator {
     string_counter: usize,
     block_counter: usize,
     current_function: Option<String>,
+    allocated_vars: HashMap<String, Type>,
 }
 
 impl IRGenerator {
@@ -103,6 +104,7 @@ impl IRGenerator {
             string_counter: 0,
             block_counter: 0,
             current_function: None,
+            allocated_vars: HashMap::new(),
         }
     }
 
@@ -248,17 +250,27 @@ impl IRGenerator {
             ASTNode::Let {
                 name,
                 value,
-                var_type: _,
+                var_type,
                 is_mut: _,
             } => {
                 let val = self.visit_node(value);
-                let var_type = self.infer_type_from_value(&val);
+                let var_type = match var_type {
+                    Some(t) => t.clone(),
+                    None => self.infer_type_from_value(&val),
+                };
+
+                // Register the variable
+                self.allocated_vars.insert(name.clone(), var_type.clone());
+
+                // Allocate space
                 block
                     .instructions
-                    .push((IROp::Alloca(var_type), name.clone()));
+                    .push((IROp::Alloca(var_type.clone()), name.clone()));
+
+                // Store the value
                 block.instructions.push((
                     IROp::Store(val, IRValue::Local(name.clone())),
-                    "store".to_string(),
+                    format!("store.{}", name),
                 ));
             }
 
