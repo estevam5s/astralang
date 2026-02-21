@@ -1336,9 +1336,52 @@ impl Parser {
                 // É um tipo, retornar como identifier
             }
 
-            // Don't parse struct literals here - let call() handle expressions first
-            // The struct literal check was causing issues with if conditions like `if a { }`
-            // Struct literals will be handled at a higher level or in semantic analysis
+            // Check for struct literal: Type { field: value, ... }
+            // Only parse as struct literal if we see a valid field pattern (identifier followed by colon)
+            // This prevents treating `if a { }` as a struct literal
+            if self.check(TokenType::LBrace) {
+                // Look ahead to check if this is a valid struct literal pattern
+                let mut lookahead_idx = self.current;
+                let tokens = &self.tokens;
+
+                // Advance past '{'
+                if lookahead_idx < tokens.len() {
+                    lookahead_idx += 1;
+                }
+
+                // Check if we have "identifier :" pattern (field)
+                let is_struct_literal = if lookahead_idx < tokens.len() {
+                    let next_token = &tokens[lookahead_idx];
+                    next_token.type_ == TokenType::Identifier && {
+                        // Look for colon after identifier
+                        lookahead_idx + 1 < tokens.len()
+                            && tokens[lookahead_idx + 1].type_ == TokenType::Colon
+                    }
+                } else {
+                    false
+                };
+
+                if is_struct_literal {
+                    // This is a struct literal, parse it
+                    self.advance(); // consume '{'
+                    let mut fields = Vec::new();
+                    while !self.check(TokenType::RBrace) && !self.is_at_end() {
+                        let field_name =
+                            self.consume(TokenType::Identifier, "Esperado nome do campo")?;
+                        self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
+                        let value = self.expression()?;
+                        fields.push(FieldInit {
+                            name: field_name.lexeme,
+                            value: Box::new(value),
+                        });
+                        if !self.match_any(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                    self.consume(TokenType::RBrace, "Esperado '}' após campos")?;
+                    return Ok(ASTNode::Expr(Expr::StructLiteral(lexeme, fields)));
+                }
+            }
 
             return Ok(ASTNode::Expr(Expr::Identifier(lexeme)));
         }

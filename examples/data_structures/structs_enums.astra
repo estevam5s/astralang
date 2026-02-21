@@ -16,7 +16,7 @@ struct Retangulo {
 }
 
 fn criar_ponto(x: f64, y: f64) -> Ponto {
-    let p: Ponto = Ponto;
+    let p: Ponto = Ponto { x: x, y: y };
     p
 }
 
@@ -24,41 +24,6 @@ fn area_retangulo(r: Retangulo) -> f64 {
     r.largura * r.altura
 }
 
-// ===== ENUM =====
-
-enum Resultado {
-    Ok(valor: i32),
-    Erro(codigo: i32, mensagem: str),
-}
-
-enum Estado {
-    Inativo,
-    Ativo,
-    Pendente,
-}
-
-enum Opcao<T> {
-    Some(valor: T),
-    None,
-}
-
-fn dividir(a: f64, b: f64) -> Resultado {
-    if b == 0.0 {
-        return Resultado::Erro(codigo: 1, mensagem: "Divisão por zero");
-    }
-    Resultado::Ok(valor: (a / b) as i32)
-}
-
 // ===== ARRAY =====
 
 let numeros = [1, 2, 3, 4, 5];
-let array_tamanho_fixo: [i32; 3] = [10, 20, 30];
-
-// ===== SLICE =====
-
-let slice: &[i32] = &numeros[1..4];
-
-// ===== TUPLA =====
-
-let tupla = (1, "hello", 3.14);
-let (a, b, c) = tupla;

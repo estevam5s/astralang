@@ -4,7 +4,6 @@
 
 use crate::ast::*;
 use crate::CompileError;
-use std::collections::HashMap;
 
 #[derive(Clone)]
 pub struct Scope {
