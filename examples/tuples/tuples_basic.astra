@@ -1,0 +1,63 @@
+// ============================================
+// TUPLAS - Exemplos Completos
+// ============================================
+
+fn main() {
+    // Criando tuplas
+    let tupla_simples = (1, 2, 3);
+    let tupla_mista = (42, "hello", 3.14, true);
+    let tupla_nomeada = (x: 10, y: 20, z: 30);
+    
+    // Acessando elementos por índice
+    let primeiro = tupla_simples.0;
+    let segundo = tupla_simples.1;
+    let terceiro = tupla_simples.2;
+    
+    println!("Primeiro: {}", primeiro);
+    println!("Segundo: {}", segundo);
+    println!("Terceiro: {}", terceiro);
+    
+    // Acessando tupla mista
+    println!("Tupla mista: {}, {}, {}, {}", 
+        tupla_mista.0, 
+        tupla_mista.1, 
+        tupla_mista.2, 
+        tupla_mista.3
+    );
+    
+    // Desempacotamento
+    let (a, b, c) = tupla_simples;
+    println!("Desempacotado: {}, {}, {}", a, b, c);
+    
+    // Tuplas em funções
+    let resultado = divmod(17, 5);
+    println!("Divisão e módulo: quociente = {}, resto = {}", resultado.0, resultado.1);
+    
+    // Tupla como retorno de função
+    let stats = calculate_stats(10, 20, 30);
+    println!("Stats: soma = {}, média = {}, min = {}, max = {}", 
+        stats.0, stats.1, stats.2, stats.3);
+    
+    // Tuplas aninhadas
+    let tupla_aninhada = ((1, 2), (3, 4));
+    println!("Tupla aninhada: {}.{}.{} = {}", 
+        tupla_aninhada.0.0, 
+        tupla_aninhada.0.1,
+        tupla_aninhada.1.0,
+        tupla_aninhada.1.1
+    );
+    
+    println!("Exemplo de tuplas concluído!");
+}
+
+fn divmod(a: i32, b: i32) -> (i32, i32) {
+    (a / b, a % b)
+}
+
+fn calculate_stats(a: i32, b: i32, c: i32) -> (i32, f64, i32, i32) {
+    let soma = a + b + c;
+    let media = soma as f64 / 3.0;
+    let min = if a < b && a < c { a } else if b < c { b } else { c };
+    let max = if a > b && a > c { a } else if b > c { b } else { c };
+    (soma, media, min, max)
+}
