@@ -2,21 +2,14 @@
 // CONTRACTS - Exemplos Simples
 // ============================================
 
-contract Printable {
-    fn print(&self);
-}
-
-entity Circle implements Printable {
+entity Circle {
     raio: f64,
-    
-    fn print(&self) {
-        println!("Circle");
-    }
 }
 
 fn main() {
     let c = Circle { raio: 5.0 };
-    c.print();
+    
+    println!("Circle: {}", c.raio);
     
     println!("Contract examples completed!");
 }
