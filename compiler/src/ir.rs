@@ -133,9 +133,48 @@ impl IRGenerator {
     fn visit_node(&mut self, node: &ASTNode) -> IRValue {
         match node {
             ASTNode::Program(decls) => {
+                let mut main_stmts: Vec<ASTNode> = Vec::new();
+                let mut has_main = false;
+
                 for decl in decls {
-                    self.visit_node(decl);
+                    match decl {
+                        ASTNode::Function(f) if f.name == "main" => {
+                            has_main = true;
+                            self.visit_node(decl);
+                        }
+                        ASTNode::Function(_) => {
+                            self.visit_node(decl);
+                        }
+                        other => {
+                            main_stmts.push(other.clone());
+                        }
+                    }
                 }
+
+                if !main_stmts.is_empty() && !has_main {
+                    let mut main_func = IRFunction {
+                        name: "_astrac_start".to_string(),
+                        return_type: Type::Void,
+                        params: Vec::new(),
+                        blocks: Vec::new(),
+                    };
+
+                    let mut block = IRBlock {
+                        label: "entry".to_string(),
+                        instructions: Vec::new(),
+                    };
+
+                    for stmt in main_stmts {
+                        self.visit_statement(&mut block, &stmt);
+                    }
+
+                    block
+                        .instructions
+                        .push((IROp::Ret(None), "ret".to_string()));
+                    main_func.blocks.push(block);
+                    self.module.functions.push(main_func);
+                }
+
                 IRValue::Constant(IRConstant::Int(0))
             }
 

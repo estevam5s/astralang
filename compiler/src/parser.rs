@@ -89,6 +89,12 @@ impl Parser {
             match self.declaration() {
                 Ok(decl) => declarations.push(decl),
                 Err(e) => {
+                    if declarations.is_empty() {
+                        if let Ok(stmt) = self.statement() {
+                            declarations.push(stmt);
+                            continue;
+                        }
+                    }
                     self.synchronize();
                     return Err(e);
                 }
