@@ -6,8 +6,8 @@ use std::path::PathBuf;
 
 mod docgen;
 mod formatter;
-use formatter::{formatar, verificar};
 use docgen::gerar_docs_projeto;
+use formatter::{formatar, verificar};
 
 #[derive(Parser)]
 #[command(name = "astrac")]
@@ -178,42 +178,74 @@ fn compilar_projeto(arquivo: Option<PathBuf>, lib: bool, shared: bool, opt_level
 }
 
 fn compilar_llvm_ir(ir_path: &Path, _lib: bool, _shared: bool) {
-    // Tentar usar llc se disponível
     let output_exe = ir_path.with_extension("");
 
     println!("Tentando compilar IR para executável...");
 
-    // Verifica se llc está disponível
-    let result = std::process::Command::new("llc").arg("--version").output();
+    // Try different possible locations for llc
+    let llc_paths = [
+        "llc",
+        "/opt/homebrew/opt/llvm/bin/llc",
+        "/usr/local/opt/llvm/bin/llc",
+    ];
 
-    match result {
-        Ok(output) => {
+    let mut llc_cmd = None;
+    for path in &llc_paths {
+        let result = std::process::Command::new(path).arg("--version").output();
+        if let Ok(output) = result {
             if output.status.success() {
-                // Compila com llc
-                let compile_result = std::process::Command::new("llc")
-                    .arg("-O3")
-                    .arg(ir_path)
-                    .arg("-o")
-                    .arg(&output_exe.with_extension("s"))
-                    .output();
-
-                if compile_result.is_ok() {
-                    println!("Assembly gerado!");
-                }
-            } else {
-                println!("LLVM não disponível. IR salvo em: {}", ir_path.display());
-                println!(
-                    "Para compilar manualmente, instale LLVM e use: llc -O3 {}",
-                    ir_path.display()
-                );
+                llc_cmd = Some(*path);
+                break;
             }
         }
-        Err(_) => {
+    }
+
+    match llc_cmd {
+        Some(llc_path) => {
+            // Compile with llc
+            let compile_result = std::process::Command::new(llc_path)
+                .args(["-O3", "-relocation-model=pic"])
+                .arg(ir_path)
+                .arg("-o")
+                .arg(output_exe.with_extension("s"))
+                .output();
+
+            if let Ok(output) = compile_result {
+                if output.status.success() {
+                    // Assemble to object file
+                    let asm_path = output_exe.with_extension("s");
+                    let obj_path = output_exe.with_extension("o");
+
+                    let clang_result = std::process::Command::new("clang")
+                        .args(["-c", "-o"])
+                        .arg(&obj_path)
+                        .arg(&asm_path)
+                        .output();
+
+                    if let Ok(clang_out) = clang_result {
+                        if clang_out.status.success() {
+                            // Link (need to provide runtime)
+                            let link_result = std::process::Command::new("clang")
+                                .args(["-o"])
+                                .arg(&output_exe)
+                                .arg(&obj_path)
+                                .output();
+
+                            if let Ok(link_out) = link_result {
+                                if link_out.status.success() {
+                                    println!("Executável gerado: {}", output_exe.display());
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            println!("Erro ao compilar IR. IR salvo em: {}", ir_path.display());
+        }
+        None => {
             println!("LLVM não disponível. IR salvo em: {}", ir_path.display());
-            println!(
-                "Para compilar manualmente, instale LLVM e use: llc -O3 {}",
-                ir_path.display()
-            );
+            println!("Para compilar manualmente, instale LLVM e use: /opt/homebrew/opt/llvm/bin/llc -O3 {}", ir_path.display());
         }
     }
 }
@@ -288,10 +320,9 @@ fn formatar_codigo(arquivos: Vec<PathBuf>, check: bool) {
 
 fn gerar_documentacao() {
     println!("Gerando documentação...");
-    
-    let dir = std::env::current_dir()
-        .expect("Erro ao obter diretório atual");
-    
+
+    let dir = std::env::current_dir().expect("Erro ao obter diretório atual");
+
     match gerar_docs_projeto(&dir) {
         Ok(doc) => {
             let output = dir.join("docs.md");

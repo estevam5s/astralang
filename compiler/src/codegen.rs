@@ -239,11 +239,24 @@ impl CodeGen {
                 }
             }
             IROp::Call(name, args) => {
-                let args_str: Vec<String> = args.iter().map(|a| self.value_to_string(a)).collect();
+                let args_str: Vec<String> = args
+                    .iter()
+                    .map(|a| match a {
+                        IRValue::Global(s) => format!("@{}", s),
+                        IRValue::Constant(IRConstant::String(s)) => format!("@.str{}", s),
+                        _ => self.value_to_string(a),
+                    })
+                    .collect();
+
+                // For println, use i8* for string arguments
+                let return_type = if name == "println" { "void" } else { "i64" };
+                let args_types: Vec<&str> = args.iter().map(|_| "i8*").collect();
+
                 self.add(&format!(
-                    "  %result = call i64 @{}({})",
+                    "  %result = call {} @{}({})",
+                    return_type,
                     name,
-                    args_str.join(", ")
+                    args_types.join(", ")
                 ));
             }
             IROp::Alloca(ty) => {
