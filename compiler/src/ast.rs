@@ -30,6 +30,10 @@ pub enum Type {
     Named(String),
     Function(Box<Type>, Vec<Type>),
     Never,
+    Tuple(Vec<Type>),
+    Enum(String),
+    SelfType,
+    Contract(String),
 }
 
 impl std::fmt::Display for Type {
@@ -86,6 +90,18 @@ impl std::fmt::Display for Type {
                 )
             }
             Type::Never => write!(f, "!"),
+            Type::Tuple(types) => write!(
+                f,
+                "({})",
+                types
+                    .iter()
+                    .map(|t| t.to_string())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Type::Enum(name) => write!(f, "enum {}", name),
+            Type::SelfType => write!(f, "Self"),
+            Type::Contract(name) => write!(f, "contract {}", name),
         }
     }
 }
