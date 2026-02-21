@@ -458,6 +458,7 @@ pub enum Expr {
     Unary(UnaryOp, Box<ASTNode>),
     Call(Box<ASTNode>, Vec<ASTNode>),
     MethodCall(Box<ASTNode>, String, Vec<ASTNode>),
+    StaticCall(Box<ASTNode>, String, Vec<ASTNode>),
     FieldAccess(Box<ASTNode>, String),
     Index(Box<ASTNode>, Box<ASTNode>),
     Ternary(Box<ASTNode>, Box<ASTNode>, Box<ASTNode>),

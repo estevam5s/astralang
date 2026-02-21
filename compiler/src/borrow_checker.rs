@@ -182,6 +182,12 @@ impl BorrowChecker {
                     self.validate_node(arg)?;
                 }
             }
+            Expr::StaticCall(obj, _, args) => {
+                self.validate_node(obj)?;
+                for arg in args {
+                    self.validate_node(arg)?;
+                }
+            }
             Expr::FieldAccess(obj, _) => {
                 self.validate_node(obj)?;
             }

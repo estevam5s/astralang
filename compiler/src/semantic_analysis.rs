@@ -463,6 +463,12 @@ impl SemanticAnalyzer {
                     self.validate_node(arg)?;
                 }
             }
+            Expr::StaticCall(obj, _, args) => {
+                self.validate_node(obj)?;
+                for arg in args {
+                    self.validate_node(arg)?;
+                }
+            }
             Expr::Closure(closure) => {
                 self.enter_scope();
                 for param in &closure.params {

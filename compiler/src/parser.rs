@@ -227,7 +227,6 @@ impl Parser {
 
         let return_type = if self.check(TokenType::Arrow) {
             self.advance();
-            eprintln!("[DEBUG] Parsing return type, current: {:?}", self.peek());
             Some(self.type_()?)
         } else {
             None
@@ -265,8 +264,6 @@ impl Parser {
     }
 
     fn parameter(&mut self) -> Result<Param, CompileError> {
-        eprintln!("[DEBUG] parameter: current token: {:?}", self.peek());
-
         // Check for self parameter
         if self.check(TokenType::KwSelf) {
             self.advance();
@@ -280,7 +277,6 @@ impl Parser {
 
         // Check for &self or &mut self
         if self.check(TokenType::Ampersand) {
-            eprintln!("[DEBUG] Found Ampersand, checking next...");
             self.advance();
             let is_mut = if self.check(TokenType::KwMut) {
                 self.advance();
@@ -290,7 +286,6 @@ impl Parser {
             };
 
             if self.check(TokenType::KwSelf) {
-                eprintln!("[DEBUG] Found &self!");
                 self.advance();
                 return Ok(Param {
                     name: "self".to_string(),
@@ -534,7 +529,6 @@ impl Parser {
 
         let return_type = if self.check(TokenType::Arrow) {
             self.advance();
-            eprintln!("[DEBUG] Parsing return type, current: {:?}", self.peek());
             Some(self.type_()?)
         } else {
             None
@@ -670,20 +664,13 @@ impl Parser {
 
         let mut methods = Vec::new();
         while !self.check(TokenType::RBrace) && !self.is_at_end() {
-            eprintln!("[DEBUG] Impl block loop, current token: {:?}", self.peek());
             if self.check(TokenType::KwFn) {
                 let result = self.function_declaration();
                 match result {
                     Ok(ASTNode::Function(f)) => {
-                        eprintln!("[DEBUG] Parsed function: {}", f.name);
                         methods.push(f);
                     }
-                    Ok(other) => {
-                        eprintln!("[DEBUG] Got non-function node: {:?}", other);
-                    }
-                    Err(e) => {
-                        eprintln!("[DEBUG] Error parsing function: {:?}", e);
-                    }
+                    _ => {}
                 }
             } else {
                 self.advance();
@@ -1432,18 +1419,23 @@ impl Parser {
                     }
                 }
             } else if self.check(TokenType::ColonColon) {
-                // Enum variant: EnumName::VariantName(args)
+                // Enum variant: EnumName::VariantName(args) OR static method: TypeName::method(args)
                 self.advance();
                 let variant_name =
                     self.consume(TokenType::Identifier, "Esperado nome da variante")?;
 
                 // Get enum name from the current expression
-                let enum_name = match &expr {
+                let type_or_enum_name = match &expr {
                     ASTNode::Expr(Expr::Identifier(name)) => name.clone(),
                     _ => {
-                        return Err(self.error("Esperado nome do enum antes de ::"));
+                        return Err(self.error("Esperado nome do tipo antes de ::"));
                     }
                 };
+
+                // Check if this looks like a static method call (capitalized first letter = type)
+                // vs an enum variant (should be handled as enum variant)
+                // For now, treat all :: calls as static method calls (Type::method())
+                // This can be improved with semantic analysis to distinguish enum variants
 
                 let mut args = Vec::new();
                 if self.check(TokenType::LParen) {
@@ -1454,13 +1446,15 @@ impl Parser {
                             break;
                         }
                     }
-                    self.consume(
-                        TokenType::RParen,
-                        "Esperado ')' após argumentos da variante",
-                    )?;
+                    self.consume(TokenType::RParen, "Esperado ')' após argumentos")?;
                 }
 
-                expr = ASTNode::Expr(Expr::EnumVariant(enum_name, variant_name.lexeme, args));
+                // Treat as static method call: TypeName::method(args)
+                expr = ASTNode::Expr(Expr::StaticCall(
+                    Box::new(ASTNode::Expr(Expr::Identifier(type_or_enum_name))),
+                    variant_name.lexeme,
+                    args,
+                ));
             } else {
                 break;
             }
