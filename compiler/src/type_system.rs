@@ -298,24 +298,28 @@ impl TypeChecker {
         match node {
             ASTNode::Expr(expr) => self.infer_expr(expr),
             ASTNode::Let {
-                name,
+                name: _,
                 value,
                 var_type,
                 is_mut: _,
             } => {
                 if let Some(t) = var_type {
-                    if let Some(v) = value {
-                        let inferred = self.infer_node(v);
-                        if let Err(e) = self.env.unify(&t, &inferred) {
-                            self.add_error(e, 0, 0);
-                        }
+                    let inferred = self.infer_node(value);
+                    if let Err(e) = self.env.unify(&t, &inferred) {
+                        self.add_error(e, 0, 0);
                     }
                     t.clone()
                 } else {
                     self.infer_node(value)
                 }
             }
-            ASTNode::Return(Some(expr), _, _) => self.infer_node(expr),
+            ASTNode::Return(expr) => {
+                if let Some(e) = expr {
+                    self.infer_node(e)
+                } else {
+                    Type::Void
+                }
+            }
             _ => Type::Void,
         }
     }
@@ -356,12 +360,12 @@ impl TypeChecker {
                     }
                     BinaryOp::Mod | BinaryOp::Shl | BinaryOp::Shr => Type::Int64,
                     BinaryOp::And | BinaryOp::Or => Type::Bool,
-                    BinaryOp::Eq
-                    | BinaryOp::Ne
-                    | BinaryOp::Lt
-                    | BinaryOp::Le
-                    | BinaryOp::Gt
-                    | BinaryOp::Ge => Type::Bool,
+                    BinaryOp::Equal
+                    | BinaryOp::NotEqual
+                    | BinaryOp::Less
+                    | BinaryOp::LessEq
+                    | BinaryOp::Greater
+                    | BinaryOp::GreaterEq => Type::Bool,
                     _ => Type::Void,
                 }
             }
@@ -370,17 +374,20 @@ impl TypeChecker {
                 UnaryOp::Not => Type::Bool,
                 UnaryOp::Deref => Type::Pointer(Box::new(Type::Void)),
                 UnaryOp::Ref => Type::Reference(Box::new(self.infer_node(operand))),
+                UnaryOp::MutRef => Type::Reference(Box::new(self.infer_node(operand))),
             },
             Expr::Call(func, args) => {
-                if let Expr::Identifier(name) = func.as_ref() {
-                    if let Some((params, ret)) = self.function_signatures.get(name) {
+                if let ASTNode::Expr(Expr::Identifier(name)) = func.as_ref() {
+                    if let Some((params, ret)) = self.function_signatures.get(name).cloned() {
+                        let params = params.clone();
+                        let ret = ret.clone();
                         for (arg, param) in args.iter().zip(params.iter()) {
                             let arg_type = self.infer_node(arg);
                             if let Err(e) = self.env.unify(param, &arg_type) {
                                 self.add_error(e, 0, 0);
                             }
                         }
-                        return ret.clone().unwrap_or(Type::Void);
+                        return ret.unwrap_or(Type::Void);
                     }
                 }
                 Type::Void

@@ -371,6 +371,8 @@ impl CodeGen {
             Type::SelfType => "i8*".to_string(),
             Type::Contract(n) => format!("%{}", n),
             Type::Never => "void".to_string(),
+            Type::TypeVar(_) => "i64".to_string(),
+            Type::Lifetime(_) => "i64".to_string(),
         }
     }
 
