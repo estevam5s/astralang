@@ -1,7 +1,13 @@
+use astrac::compile;
 use clap::{Parser, Subcommand};
 use std::fs;
 use std::path::Path;
 use std::path::PathBuf;
+
+mod docgen;
+mod formatter;
+use formatter::{formatar, verificar};
+use docgen::gerar_docs_projeto;
 
 #[derive(Parser)]
 #[command(name = "astrac")]
@@ -153,7 +159,7 @@ fn compilar_projeto(arquivo: Option<PathBuf>, lib: bool, shared: bool, opt_level
     // Usar o compilador
     let output_path = arquivo.with_extension("ll");
 
-    match astrac_compiler::compile(&source, &output_path) {
+    match compile(&source, &output_path) {
         result => {
             if result.success {
                 println!("Sucesso! IR gerado em: {}", output_path.display());
@@ -238,24 +244,67 @@ fn executar_testes(coverage: bool, filtro: Option<String>) {
 }
 
 fn formatar_codigo(arquivos: Vec<PathBuf>, check: bool) {
-    if arquivos.is_empty() {
-        println!("Formatando todos os arquivos .astra...");
+    let arquivos: Vec<PathBuf> = if arquivos.is_empty() {
+        // Buscar todos os arquivos .astra
+        std::env::current_dir().map(|p| vec![p]).unwrap_or_default()
     } else {
-        for arquivo in &arquivos {
-            println!("Formatando '{}'...", arquivo.display());
+        arquivos
+    };
+
+    for arquivo in &arquivos {
+        if arquivo.extension().map_or(false, |ext| ext == "astra") {
+            println!("Processando '{}'...", arquivo.display());
+
+            match verificar(arquivo) {
+                Ok(precisa_formatar) => {
+                    if check {
+                        if precisa_formatar {
+                            println!("  Precisa formatação: {}", arquivo.display());
+                        } else {
+                            println!("  Ok: {}", arquivo.display());
+                        }
+                    } else if precisa_formatar {
+                        match formatar(arquivo) {
+                            Ok(conteudo) => {
+                                if let Err(e) = fs::write(arquivo, &conteudo) {
+                                    eprintln!("  Erro ao escrever: {}", e);
+                                } else {
+                                    println!("  Formatado: {}", arquivo.display());
+                                }
+                            }
+                            Err(e) => {
+                                eprintln!("  Erro: {}", e);
+                            }
+                        }
+                    }
+                }
+                Err(e) => {
+                    eprintln!("  Erro: {}", e);
+                }
+            }
         }
     }
-
-    if check {
-        println!("Modo verificação: nenhum arquivo será modificado");
-    }
-
-    println!("Formatador ainda não implementado");
 }
 
 fn gerar_documentacao() {
     println!("Gerando documentação...");
-    println!("Gerador de documentação ainda não implementado");
+    
+    let dir = std::env::current_dir()
+        .expect("Erro ao obter diretório atual");
+    
+    match gerar_docs_projeto(&dir) {
+        Ok(doc) => {
+            let output = dir.join("docs.md");
+            if let Err(e) = fs::write(&output, &doc) {
+                eprintln!("Erro ao escrever documentação: {}", e);
+            } else {
+                println!("Documentação gerada em: {}", output.display());
+            }
+        }
+        Err(e) => {
+            eprintln!("Erro: {}", e);
+        }
+    }
 }
 
 fn iniciar_lsp() {

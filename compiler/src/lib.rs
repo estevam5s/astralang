@@ -5,15 +5,14 @@
 pub mod ast;
 pub mod borrow_checker;
 pub mod codegen;
+pub mod docgen;
+pub mod formatter;
 pub mod ir;
 pub mod lexer;
 pub mod optimizer;
 pub mod parser;
 pub mod semantic_analysis;
 pub mod type_system;
-
-#[cfg(feature = "llvm")]
-pub mod llvm_codegen;
 
 use std::path::Path;
 

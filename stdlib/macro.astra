@@ -1,0 +1,127 @@
+// ============================================
+// Stdlib Macro - Sistema de macros
+// ============================================
+
+/*
+  Sistema de macros em AstraLang
+  
+  Macros permitem:
+  - Code generation em tempo de compilação
+  - Redução de código repetitivo
+  - Meta-programação
+  
+  Tipos de macros:
+  - macro_rules!: Macros de padrão
+  - macro: Definição de macros inline
+  
+  Exemplos:
+  
+  // Macro simples
+  macro! println_format(format_str, args...) {
+      print(format_str, args...)
+  }
+  
+  // Macro com padrão
+  macro_rules! max {
+      ($a:expr, $b:expr) => {
+          if $a > $b { $a } else { $b }
+      };
+      ($a:expr) => { $a };
+  }
+  
+  // Uso
+  let maior = max!(5, 3);
+  println_format("O maior é: {}", maior);
+*/
+
+// ===== MACROS BUILT-IN =====
+
+// Macro para criar vetor
+macro_rules! vec {
+    () => { Vec::new() };
+    ($($item:expr),*) => {{
+        let mut v = Vec::new();
+        $(v.push($item);)*
+        v
+    }};
+}
+
+// Macro para println com formatação
+macro_rules! println {
+    () => { print("\n") };
+    ($fmt:expr) => { print($fmt) };
+    ($fmt:expr, $($args:expr),*) => {
+        // Implementação simplificada
+        print($fmt)
+    };
+}
+
+// Macro de debug
+macro_rules! dbg {
+    ($expr:expr) => {{
+        println!("DEBUG: {} = {:?}", stringify!($expr), $expr)
+    }};
+}
+
+// Macro para conversão de tipo
+macro_rules! as_str {
+    ($expr:expr) => { $expr.to_string() };
+}
+
+// ===== MACRO HELPERS =====
+
+// Repetição em macros
+macro_rules! __repeat {
+    ($f:expr, $n:expr) => { $f };
+    ($f:expr, $n:expr) => { __repeat!($f, ($n - 1)) $f };
+}
+
+// ===== EXEMPLOS DE USO =====
+
+/*
+// Calcula o máximo de dois valores
+fn max(a: i32, b: i32) -> i32 {
+    if a > b { a } else { b }
+}
+
+// Versão com macro
+macro_rules! max {
+    ($a:expr, $b:expr) => {
+        if $a > $b { $a } else { $b }
+    };
+}
+
+// Repetição
+macro_rules! print_all {
+    ($($item:expr),*) => {
+        $(print!("{} ", $item);)*
+        print!("\n");
+    };
+}
+
+// Match simplificado
+macro_rules! match_option {
+    ($opt:expr, $some:expr, $none:expr) => {
+        match $opt {
+            Option::Some(val) => $some,
+            Option::None => $none,
+        }
+    };
+}
+
+// Creational patterns
+macro_rules! singleton {
+    ($name:ident) => {
+        static mut INSTANCE: Option<$name> = None;
+        
+        fn get_instance() -> &'static mut $name {
+            unsafe {
+                if INSTANCE.is_none() {
+                    INSTANCE = Some($name::new());
+                }
+                INSTANCE.as_mut().unwrap()
+            }
+        }
+    };
+}
+*/

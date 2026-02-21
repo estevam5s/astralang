@@ -1,0 +1,268 @@
+// ============================================
+// Traits Avançados em AstraLang
+// ============================================
+
+// ===== TRAIT BÁSICO =====
+
+trait Printable {
+    fn print(self: &Self);
+    fn format(self: &Self) -> String;
+}
+
+// Implementação de trait
+entity Point {
+    x: f64,
+    y: f64,
+}
+
+impl Printable for Point {
+    fn print(self: &Point) {
+        println("({}, {})", self.x, self.y);
+    }
+    
+    fn format(self: &Point) -> String {
+        format!("({}, {})", self.x, self.y)
+    }
+}
+
+// ===== TRAIT COM DEFAULT METHODS =====
+
+trait Describable {
+    fn name(self: &Self) -> str;
+    fn description(self: &Self) -> str {
+        "No description"
+    }
+    
+    fn full_description(self: &Self) -> String {
+        format!("{}: {}", self.name(), self.description())
+    }
+}
+
+// ===== TRAIT COM ASSOCIAVED TYPES =====
+
+trait Container {
+    type Item;
+    
+    fn get(self: &Self, index: usize) -> Option<&Self::Item>;
+    fn add(self: &mut Self, item: Self::Item);
+    fn len(self: &Self) -> usize;
+}
+
+entity SimpleList<T> {
+    items: Vec<T>,
+}
+
+impl<T> Container for SimpleList<T> {
+    type Item = T;
+    
+    fn get(self: &SimpleList<T>, index: usize) -> Option<&T> {
+        if index < self.items.len() {
+            Option::Some(&self.items[index])
+        } else {
+            Option::None
+        }
+    }
+    
+    fn add(self: &mut SimpleList<T>, item: T) {
+        self.items.push(item);
+    }
+    
+    fn len(self: &SimpleList<T>) -> usize {
+        self.items.len()
+    }
+}
+
+// ===== TRAIT COM STATIC METHODS =====
+
+trait Factory {
+    fn create() -> Self;
+    fn create_with_value(value: i32) -> Self;
+}
+
+entity Counter {
+    value: i32,
+}
+
+impl Factory for Counter {
+    fn create() -> Counter {
+        Counter { value: 0 }
+    }
+    
+    fn create_with_value(value: i32) -> Counter {
+        Counter { value }
+    }
+}
+
+// ===== TRAITS PARA OPERATORS =====
+
+// Trait para Adição
+trait Add<Rhs = Self> {
+    type Output;
+    fn add(self: &Self, rhs: &Rhs) -> Self::Output;
+}
+
+// Trait para Indexação
+trait Index<Idx: ?Sized> {
+    type Output;
+    fn index(self: &Self, index: Idx) -> &Self::Output;
+}
+
+// Trait para Clone
+trait Clone {
+    fn clone(self: &Self) -> Self;
+}
+
+// Trait para Default
+trait Default {
+    fn default() -> Self;
+}
+
+// ===== TRAIT BOUNDS EM FUNÇÕES =====
+
+fn print_all<T: Printable>(items: &[T]) {
+    for item in items {
+        item.print();
+    }
+}
+
+fn find_max<T: Comparable>(items: &[T]) -> Option<&T> {
+    if items.is_empty() {
+        return Option::None;
+    }
+    
+    let mut max_item = &items[0];
+    for item in items {
+        if item.gt(max_item) {
+            max_item = item;
+        }
+    }
+    Option::Some(max_item)
+}
+
+fn process<T: Clone + Default>(value: &T) -> T {
+    let mut new_value = T::default();
+    new_value = value.clone();
+    new_value
+}
+
+// ===== WHERE CLAUSE =====
+
+fn complex_function<T, U>(t: T, u: U) -> String
+where
+    T: Printable + Clone,
+    U: Describable,
+{
+    format!("{} - {}", t.format(), u.full_description())
+}
+
+// ===== TRAIT OBJECTS =====
+
+trait Runner {
+    fn run(self: &Self);
+}
+
+entity Dog {
+    name: str,
+}
+
+impl Runner for Dog {
+    fn run(self: &Dog) {
+        println!("{} is running!", self.name);
+    }
+}
+
+// ===== SUPERTRAITS =====
+
+trait Animal {
+    fn speak(self: &Self);
+}
+
+trait Mammal: Animal {
+    fn breathe(self: &Self) {
+        println!("Breathing...");
+    }
+}
+
+entity Cat {
+    name: str,
+}
+
+impl Mammal for Cat {
+    // herda speak de Animal
+}
+
+impl Animal for Cat {
+    fn speak(self: &Cat) {
+        println!("Meow!");
+    }
+}
+
+// ===== TRAITS COM LIFETIMES =====
+
+trait Logger {
+    fn log<'a>(self: &Self, message: &'a str);
+}
+
+entity FileLogger {
+    filename: str,
+}
+
+impl Logger for FileLogger {
+    fn log<'a>(self: &FileLogger, message: &'a str) {
+        println!("[{}] {}", self.filename, message);
+    }
+}
+
+// ===== TRAITS CONDICIONAIS =====
+
+trait PrintIfDebug<T> {
+    fn print_debug(self: &Self)
+    where
+        T: std::fmt::Debug;
+}
+
+// ===== AUTO TRAITS =====
+
+// Trait que é automaticamente implementado para tipos que satisfazem condições
+trait AutoPrint: std::fmt::Debug {
+    fn auto_print(self: &Self) {
+        println!("{:?}", self);
+    }
+}
+
+// ===== PATTERN EM TRAITS =====
+
+trait Visitor {
+    fn visit_entity(self: &Self, entity: &Entity);
+    fn visit_struct(self: &Self, s: &SomeStruct);
+}
+
+// ===== EXEMPLO COMPLETO: ITERATOR =====
+
+trait Iterator {
+    type Item;
+    
+    fn next(self: &mut Self) -> Option<Self::Item>;
+    fn collect<C: FromIterator<Self::Item>>(self: &mut Self) -> C;
+    fn map<U, F>(self: &mut Self, f: F) -> Map<Self, F>
+    where
+        F: FnMut(Self::Item) -> U;
+    fn filter<P>(self: &mut Self, predicate: P) -> Filter<Self, P>
+    where
+        P: FnMut(&Self::Item) -> bool;
+}
+
+entity List<T> {
+    head: Option<Box<Node<T>>>,
+}
+
+struct Node<T> {
+    value: T,
+    next: Option<Box<Node<T>>>,
+}
+
+impl<T> Iterator for List<T> {
+    type Item = T;
+    
+    // Implementação...
+}

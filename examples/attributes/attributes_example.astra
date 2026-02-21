@@ -1,0 +1,233 @@
+// ============================================
+// Atributos em AstraLang
+// ============================================
+
+/*
+  Atributos são metadados que podem ser aplicados a:
+  - Funções
+  - Estruturas (struct, entity, enum)
+  - Módulos
+  - Campos
+  - Parâmetros
+  
+  Sintaxe:
+  #[attr]
+  #[attr(args)]
+  #[attr(arg1 = value1, arg2 = value2)]
+  #[attr1, attr2]
+*/
+
+// ===== ATRIBUTOS BUILT-IN =====
+
+// ====== Funções ======
+
+// Marca função como teste unitário
+#[test]
+fn test_example() {
+    // Esta função será executada pelo framework de testes
+}
+
+// Marca função para executar antes de cada teste
+#[setup]
+fn setup_test() {
+    // Configuração antes de cada teste
+}
+
+// Marca função para executar após cada teste
+#[teardown]
+fn teardown_test() {
+    // Limpeza após cada teste
+}
+
+// Função não deve ser otimizada
+#[noinline]
+fn critical_function() {
+    // Não permite inline
+}
+
+// Função deve ser inline
+#[inline]
+fn inlined_function() {
+    // Permite inline
+}
+
+#[inline(always)]
+fn always_inlined() {
+    // Sempre inline (use com cuidado)
+}
+
+// Função unsafe
+#[unsafe]
+unsafe fn unsafe_operation() {
+    // Operação unsafe
+}
+
+// Depreciado
+#[deprecated]
+fn old_function() {
+    // Não usar mais
+}
+
+#[deprecated(since = "1.0.0", note = "Use new_function instead")]
+fn deprecated_function() {
+    // Versão com mensagem
+}
+
+// ====== Estruturas ======
+
+// Não permite derivar traits automaticamente
+#[no_derive]
+struct ManualStruct {
+    value: i32,
+}
+
+// Taille alinhada
+#[repr(C)]
+struct CStruct {
+    a: i8,
+    b: i64,
+}
+
+#[repr(packed)]
+struct PackedStruct {
+    a: i8,
+    b: i64,
+}
+
+#[repr(align(16))]
+struct AlignedStruct {
+    data: [u8; 16],
+}
+
+// ====== Módulos ======
+
+// Permite módulo vazio
+#[allow(empty_module)]
+mod empty_mod {
+}
+
+// Define visibilidade padrão
+#[visibility(public)]
+mod public_mod {
+}
+
+// ====== Campos ======
+
+// Campo não deve ser serializado
+#[skip_serialization]
+struct User {
+    #[skip]
+    password: str,
+    
+    #[skip]
+    internal_id: u64,
+}
+
+// Campo transient (não persiste)
+#[transient]
+struct CacheEntry {
+    data: Vec<u8>,
+}
+
+// ====== Atributos Customizados ======
+
+// Você pode definir seus próprios atributos
+#[my_attribute(value = 42)]
+fn custom_attr_function() {
+}
+
+// Múltiplos atributos
+#[test]
+#[ignore(reason = "Flaky test")]
+#[slow]
+fn complex_test() {
+    // Teste ignorado por ser lento
+}
+
+// ====== AtRIBUTOS DE COMPILAÇÃO ======
+
+// Condicional baseado em feature
+#[cfg(target_os = "macos")]
+fn macos_specific() {
+    // Só compila no macOS
+}
+
+#[cfg(target_os = "linux")]
+fn linux_specific() {
+    // Só compila no Linux
+}
+
+#[cfg(feature = "debug_mode")]
+fn debug_feature() {
+    // Só quando feature debug_mode está habilitada
+}
+
+#[cfg(not(feature = "production"))]
+fn dev_only() {
+    // Só quando NÃO está em modo produção
+}
+
+// ====== AtRIBUTOS DE OTIMIZAÇÃO ======
+
+#[optimize(size)]
+fn small_code() {
+    // Otimiza para tamanho mínimo
+}
+
+#[optimize(speed)]
+fn fast_code() {
+    // Otimiza para velocidade máxima
+}
+
+// ====== AtRIBUTOS DE DOCUMENTAÇÃO ======
+
+#[doc("Esta é a documentação da função")]
+fn documented() {
+}
+
+#[doc(hidden)]
+fn internal_function() {
+    // Oculta da documentação pública
+}
+
+// ====== EXEMPLOS PRÁTICOS ======
+
+// Exemplo 1: Teste com configuração
+#[test]
+#[timeout(30)]
+fn test_with_timeout() {
+    // Teste que deve completar em 30 segundos
+}
+
+// Exemplo 2: Função hot path
+#[hot]
+fn performance_critical() {
+    // Código executado frequentemente
+}
+
+// Exemplo 3: Cold path
+#[cold]
+fn error_handler() {
+    // Código raramente executado
+}
+
+// Exemplo 4: Wrap de C
+#[unsafe]
+#[link_name = "original_c_function"]
+extern "C" {
+    fn c_function() -> i32;
+}
+
+// Exemplo 5: Banco de dados
+#[entity]
+#[table_name = "users"]
+struct User {
+    #[column(id)]
+    id: i64,
+    
+    #[column(name)]
+    name: str,
+    
+    #[column(email, unique)]
+    email: str,
+}

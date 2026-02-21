@@ -11,8 +11,6 @@ log = "0.4"
 env_logger = "0.10"
 clap = { version = "4.0", features = ["derive"] }
 thiserror = "1.0"
-inkwell = { version = "0.2", features = ["llvm11-0"] }
 
 [features]
 default = []
-llvm = ["inkwell/llvm11-0"]

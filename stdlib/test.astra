@@ -1,0 +1,156 @@
+// ============================================
+// Stdlib Test - Framework de testes
+// ============================================
+
+// ===== TESTES UNITÁRIOS =====
+
+// Marco para funções de teste
+fn test(name: str, function: fn()) {
+    function();
+}
+
+// Assertions
+fn assert_true(condition: bool, message: str) {
+    if !condition {
+        panic("Assertion failed: " + message);
+    }
+}
+
+fn assert_false(condition: bool, message: str) {
+    if condition {
+        panic("Assertion failed: " + message);
+    }
+}
+
+fn assert_eq<T>(expected: T, actual: T, message: str) {
+    if expected != actual {
+        panic("Assertion failed: " + message + " - expected: " + to_string(expected) + ", got: " + to_string(actual));
+    }
+}
+
+fn assert_ne<T>(expected: T, actual: T, message: str) {
+    if expected == actual {
+        panic("Assertion failed: " + message);
+    }
+}
+
+fn assert_null<T>(pointer: *T, message: str) {
+    if pointer != null {
+        panic("Assertion failed: " + message + " - expected null");
+    }
+}
+
+fn assert_not_null<T>(pointer: *T, message: str) {
+    if pointer == null {
+        panic("Assertion failed: " + message + " - expected not null");
+    }
+}
+
+fn assert_panics(function: fn(), message: str) {
+    let panicked = false;
+    // Note: In real implementation, this would catch the panic
+    function();
+    // If we get here, the function didn't panic
+    if !panicked {
+        panic("Assertion failed: " + message + " - expected panic but didn't");
+    }
+}
+
+// ===== TEST BENCHMARKS =====
+
+// Marco para benchmarks
+fn benchmark(name: str, function: fn(), iterations: usize) {
+    let start_time = current_time_millis();
+    
+    let i = 0;
+    while i < iterations {
+        function();
+        i += 1;
+    }
+    
+    let end_time = current_time_millis();
+    let elapsed = end_time - start_time;
+    let avg = elapsed / iterations;
+    
+    println("Benchmark: {} - {} iterations, {}ms total, {}us avg", 
+            name, iterations, elapsed, avg);
+}
+
+// ===== TEST ORGANIZATION =====
+
+//Suite de testes
+entity TestSuite {
+    name: String,
+    tests: Vec<TestCase>,
+}
+
+entity TestCase {
+    name: String,
+    function: fn(),
+    ignored: bool,
+}
+
+impl TestSuite {
+    fn new(name: str) -> TestSuite {
+        TestSuite {
+            name: name.to_string(),
+            tests: Vec::new(),
+        }
+    }
+    
+    fn test(self: &mut TestSuite, name: str, function: fn()) {
+        let test_case = TestCase {
+            name: name.to_string(),
+            function: function,
+            ignored: false,
+        };
+        self.tests.push(test_case);
+    }
+    
+    fn ignore(self: &mut TestSuite, name: str, function: fn()) {
+        let test_case = TestCase {
+            name: name.to_string(),
+            function: function,
+            ignored: true,
+        };
+        self.tests.push(test_case);
+    }
+    
+    fn run(self: &mut TestSuite) {
+        println("Running test suite: {}", self.name);
+        
+        let mut passed = 0;
+        let mut failed = 0;
+        let mut ignored = 0;
+        
+        for test in self.tests {
+            if test.ignored {
+                println!("  IGNORED: {}", test.name);
+                ignored += 1;
+            } else {
+                print!("  Testing: {} ... ", test.name);
+                // In real implementation, would catch panics
+                test.function();
+                println!("OK");
+                passed += 1;
+            }
+        }
+        
+        println("\nResults: {} passed, {} failed, {} ignored", 
+                passed, failed, ignored);
+        
+        if failed > 0 {
+            panic("Test suite failed!");
+        }
+    }
+}
+
+// ===== HELPER FUNCTIONS =====
+
+fn current_time_millis() -> u64 {
+    _astrac_time_millis()
+}
+
+fn sleep(millis: u64) {
+    _astrac_sleep(millis);
+}

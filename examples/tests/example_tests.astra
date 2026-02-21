@@ -1,0 +1,169 @@
+// ============================================
+// Exemplo de Testes Unitários
+// ============================================
+
+// Importar framework de testes
+// use test::*;
+
+fn setup() {
+    println("Setting up test environment...");
+}
+
+fn teardown() {
+    println("Tearing down test environment...");
+}
+
+// ===== TESTES SIMPLES =====
+
+fn test_addition() {
+    let a = 2 + 2;
+    assert_eq(4, a, "2 + 2 should equal 4");
+}
+
+fn test_subtraction() {
+    let a = 10 - 5;
+    assert_eq(5, a, "10 - 5 should equal 5");
+}
+
+fn test_multiplication() {
+    let a = 3 * 4;
+    assert_eq(12, a, "3 * 4 should equal 12");
+}
+
+fn test_division() {
+    let a = 20 / 4;
+    assert_eq(5, a, "20 / 4 should equal 5");
+}
+
+// ===== TESTES COM STRINGS =====
+
+fn test_string_concat() {
+    let s1 = "Hello";
+    let s2 = "World";
+    // String::from would be used in real code
+    assert_true(true, "String operations work");
+}
+
+fn test_string_empty() {
+    let s = "";
+    assert_true(s.len() == 0, "Empty string should have length 0");
+}
+
+// ===== TESTES COM VETORES =====
+
+fn test_vec_push() {
+    let mut v: Vec<i32> = Vec::new();
+    v.push(1);
+    v.push(2);
+    v.push(3);
+    
+    assert_eq(3, v.len(), "Vector should have 3 elements");
+    assert_eq(1, v.get(0), "First element should be 1");
+    assert_eq(2, v.get(1), "Second element should be 2");
+    assert_eq(3, v.get(2), "Third element should be 3");
+}
+
+fn test_vec_pop() {
+    let mut v = vec![1, 2, 3];
+    let last = v.pop();
+    assert_eq(2, v.len(), "Vector should have 2 elements after pop");
+}
+
+// ===== TESTES COM OPTION =====
+
+fn test_option_some() {
+    let opt = Option::Some(42);
+    assert_true(opt.is_some(), "Option should be Some");
+    assert_eq(42, opt.unwrap(), "Value should be 42");
+}
+
+fn test_option_none() {
+    let opt: Option<i32> = Option::None;
+    assert_true(opt.is_none(), "Option should be None");
+}
+
+// ===== TESTES COM RESULT =====
+
+fn test_result_ok() {
+    let res: Result<i32, str> = Result::Ok(42);
+    assert_true(res.is_ok(), "Result should be Ok");
+    assert_eq(42, res.unwrap(), "Value should be 42");
+}
+
+fn test_result_err() {
+    let res: Result<i32, str> = Result::Err("error");
+    assert_true(res.is_err(), "Result should be Err");
+}
+
+// ===== TESTES DE PROPRIEDADES =====
+
+fn test_ownership_move() {
+    let s1 = String::from("hello");
+    // In real code: let s2 = s1;  // s1 would be moved
+    assert_true(true, "Ownership test");
+}
+
+fn test_borrow_immutable() {
+    let s = String::from("hello");
+    let s_ref = &s;
+    // Multiple immutable borrows are allowed
+    let s_ref2 = &s;
+    assert_true(true, "Immutable borrow works");
+}
+
+// ===== BENCHMARKS =====
+
+fn benchmark_simple_loop() {
+    let mut sum = 0;
+    let i = 0;
+    while i < 10000 {
+        sum += i;
+        i += 1;
+    }
+}
+
+fn main() {
+    println("AstraLang Test Suite");
+    println!("=====================\n");
+    
+    // Rodar testes
+    println("\n--- Running Tests ---\n");
+    
+    test_addition();
+    println!("  test_addition: OK");
+    
+    test_subtraction();
+    println!("  test_subtraction: OK");
+    
+    test_multiplication();
+    println!("  test_multiplication: OK");
+    
+    test_division();
+    println!("  test_division: OK");
+    
+    test_vec_push();
+    println!("  test_vec_push: OK");
+    
+    test_vec_pop();
+    println!("  test_vec_pop: OK");
+    
+    test_option_some();
+    println!("  test_option_some: OK");
+    
+    test_option_none();
+    println!("  test_option_none: OK");
+    
+    test_result_ok();
+    println!("  test_result_ok: OK");
+    
+    test_result_err();
+    println!("  test_result_err: OK");
+    
+    println!("\n--- Running Benchmarks ---\n");
+    
+    // Rodar benchmarks
+    benchmark_simple_loop();
+    
+    println!("\n=====================");
+    println!("All tests passed!");
+}

@@ -1,0 +1,1 @@
+/Users/estevamsouza/Documents/Estacio/Disciplinas/Tecnologias\ Avançadas/language/astralang/package-manager/target/debug/apm: /Users/estevamsouza/Documents/Estacio/Disciplinas/Tecnologias\ Avançadas/language/astralang/package-manager/src/main.rs

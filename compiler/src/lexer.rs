@@ -62,6 +62,9 @@ pub enum TokenType {
     KwTrue,
     KwFalse,
     KwNull,
+    KwExtern,
+    KwUnsafe,
+    KwCDecl,
 
     // Símbolos
     LParen,
@@ -206,6 +209,9 @@ fn keyword_map() -> std::collections::HashMap<&'static str, TokenType> {
     map.insert("true", TokenType::KwTrue);
     map.insert("false", TokenType::KwFalse);
     map.insert("null", TokenType::KwNull);
+    map.insert("extern", TokenType::KwExtern);
+    map.insert("unsafe", TokenType::KwUnsafe);
+    map.insert("cdecl", TokenType::KwCDecl);
     map
 }
 
