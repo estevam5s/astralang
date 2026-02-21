@@ -338,16 +338,6 @@ pub struct MutexDecl {
     pub data_type: Type,
 }
 
-///Declaração de módulo
-#[derive(Debug, Clone)]
-pub struct ModuleDecl {
-    pub name: String,
-    pub items: Vec<ASTNode>,
-    pub vis: Visibility,
-    pub submodules: Vec<ModuleDecl>,
-    pub exports: Vec<String>,
-}
-
 /// Padrão para pattern matching
 #[derive(Debug, Clone)]
 pub enum Pattern {
@@ -356,8 +346,8 @@ pub enum Pattern {
     Or(Vec<Pattern>),
     Enum(String, Vec<Pattern>),
     Tuple(Vec<Pattern>),
-    Range(ASTNode, ASTNode),
-    Literal(Literal),
+    Range(Box<ASTNode>, Box<ASTNode>),
+    Literal(Box<ASTNode>),
     Guard(Box<Pattern>, Box<ASTNode>),
 }
 
@@ -420,18 +410,6 @@ pub struct MatchStmt {
 pub struct MatchArm {
     pub pattern: Pattern,
     pub body: Box<ASTNode>,
-}
-
-/// Padrão de match
-#[derive(Debug, Clone)]
-pub enum Pattern {
-    Wildcard,
-    Literal(Box<ASTNode>),
-    Identifier(String, bool),
-    Tuple(Vec<Pattern>),
-    Enum(String, Vec<Pattern>),
-    Range(Box<ASTNode>, Box<ASTNode>),
-    Or(Vec<Pattern>),
 }
 
 /// Loop infinito

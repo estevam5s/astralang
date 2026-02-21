@@ -173,6 +173,8 @@ impl Parser {
             name: name_token.lexeme,
             items,
             vis: Visibility::Internal,
+            submodules: Vec::new(),
+            exports: Vec::new(),
         }))
     }
 
@@ -493,6 +495,8 @@ impl Parser {
             name: name_token.lexeme,
             methods,
             generic_bounds: Vec::new(),
+            parent_contracts: Vec::new(),
+            default_implementations: Vec::new(),
         }))
     }
 
@@ -534,6 +538,15 @@ impl Parser {
             is_async: false,
             is_virtual: false,
             generics: Vec::new(),
+            is_method: false,
+            is_static: false,
+            has_self: params.iter().any(|p| p.name == "self"),
+            self_is_ref: params
+                .iter()
+                .any(|p| matches!(p.param_type, Type::Reference(_))),
+            self_is_mut: params.iter().any(|p| p.is_mut),
+            lifetime: None,
+            where_clause: Vec::new(),
         })
     }
 
@@ -601,6 +614,8 @@ impl Parser {
             variants.push(EnumVariant {
                 name: var_name.lexeme,
                 data,
+                named_fields: Vec::new(),
+                discriminant: None,
             });
         }
 
@@ -1356,9 +1371,9 @@ impl Parser {
                     // For now, create a placeholder slice expression
                     expr = ASTNode::Expr(Expr::Slice(
                         Box::new(expr),
-                        Box::new(ASTNode::Expr(Literal::Int(0).into())),
+                        Box::new(ASTNode::Expr(Expr::Literal(Literal::Int(0)))),
                         end.map(Box::new)
-                            .unwrap_or(Box::new(ASTNode::Expr(Literal::Int(0).into()))),
+                            .unwrap_or(Box::new(ASTNode::Expr(Expr::Literal(Literal::Int(0))))),
                     ));
                 } else {
                     let index = self.expression()?;
@@ -1377,7 +1392,7 @@ impl Parser {
                             Box::new(expr),
                             Box::new(index),
                             end.map(Box::new)
-                                .unwrap_or(Box::new(ASTNode::Expr(Literal::Int(0).into()))),
+                                .unwrap_or(Box::new(ASTNode::Expr(Expr::Literal(Literal::Int(0))))),
                         ));
                     } else {
                         self.consume(TokenType::RBracket, "Esperado ']' após índice")?;
@@ -1389,6 +1404,14 @@ impl Parser {
                 self.advance();
                 let variant_name =
                     self.consume(TokenType::Identifier, "Esperado nome da variante")?;
+
+                // Get enum name from the current expression
+                let enum_name = match &expr {
+                    ASTNode::Expr(Expr::Identifier(name)) => name.clone(),
+                    _ => {
+                        return Err(self.error("Esperado nome do enum antes de ::"));
+                    }
+                };
 
                 let mut args = Vec::new();
                 if self.check(TokenType::LParen) {
@@ -1405,7 +1428,7 @@ impl Parser {
                     )?;
                 }
 
-                expr = ASTNode::Expr(Expr::EnumVariant(lexeme, variant_name.lexeme, args));
+                expr = ASTNode::Expr(Expr::EnumVariant(enum_name, variant_name.lexeme, args));
             } else {
                 break;
             }
