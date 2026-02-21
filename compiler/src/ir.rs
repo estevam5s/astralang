@@ -295,6 +295,25 @@ impl IRGenerator {
         }
     }
 
+    fn get_operand_value(&mut self, node: &Box<ASTNode>, block: &mut IRBlock) -> IRValue {
+        if let ASTNode::Expr(e) = node.as_ref() {
+            // Check if it's an identifier that's a local variable
+            if let Expr::Identifier(name) = e {
+                if self.allocated_vars.contains_key(name) {
+                    // Create a temporary for the loaded value
+                    let temp_name = format!("load.{}", name);
+                    block
+                        .instructions
+                        .push((IROp::Load(IRValue::Local(name.clone())), temp_name.clone()));
+                    return IRValue::Local(temp_name);
+                }
+            }
+            // Otherwise, evaluate the expression
+            return self.visit_expr_block(e, block);
+        }
+        IRValue::Null
+    }
+
     fn infer_type_from_value(&self, val: &IRValue) -> Type {
         match val {
             IRValue::Constant(IRConstant::Int(_)) => Type::Int64,
