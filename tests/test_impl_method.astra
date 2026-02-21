@@ -1,0 +1,15 @@
+// Teste simples de struct com impl e metodo
+struct Ponto {
+    x: f64,
+    y: f64,
+}
+
+impl Ponto {
+    fn new(x: f64, y: f64) -> Self {
+        Self { x, y }
+    }
+}
+
+fn main() {
+    println("Impl com metodo funciona!");
+}

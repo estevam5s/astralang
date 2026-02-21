@@ -393,6 +393,29 @@ impl SemanticAnalyzer {
                 self.this_type = prev_this;
             }
             ASTNode::Struct(_) | ASTNode::Contract(_) | ASTNode::Trait(_) => {}
+            ASTNode::Impl(decl) => {
+                let type_name = match &decl.target_type {
+                    Type::Named(name) => name.clone(),
+                    _ => "unknown".to_string(),
+                };
+                let prev_this = self.this_type.clone();
+                self.this_type = Some(type_name.clone());
+
+                self.enter_scope();
+                self.define_symbol(
+                    "self".to_string(),
+                    SymbolKind::SelfParameter,
+                    Some(Type::Named(type_name)),
+                    Visibility::Private,
+                );
+
+                for method in &decl.methods {
+                    self.validate_node(&ASTNode::Function(method.clone()))?;
+                }
+
+                self.exit_scope();
+                self.this_type = prev_this;
+            }
             ASTNode::Expr(expr) => {
                 self.validate_expression(expr)?;
             }

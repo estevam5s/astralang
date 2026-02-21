@@ -36,6 +36,7 @@ pub struct CompileError {
 /// Compila um arquivo fonte
 pub fn compile(source: &str, output: &Path) -> CompileResult {
     // 1. Análise léxica
+    eprintln!("[DEBUG] Starting lexical analysis...");
     let tokens = match lexer::tokenize(source) {
         Ok(t) => t,
         Err(e) => {
@@ -46,6 +47,7 @@ pub fn compile(source: &str, output: &Path) -> CompileResult {
             }
         }
     };
+    eprintln!("[DEBUG] Lexical analysis done, starting parsing...");
 
     // 2. Análise sintática
     let ast = match parser::parse(tokens) {
@@ -58,6 +60,7 @@ pub fn compile(source: &str, output: &Path) -> CompileResult {
             }
         }
     };
+    eprintln!("[DEBUG] Parsing done, starting semantic analysis...");
 
     // 3. Análise semântica
     let ast = match semantic_analysis::analyze(&ast) {
@@ -72,6 +75,7 @@ pub fn compile(source: &str, output: &Path) -> CompileResult {
     };
 
     // 4. Verificação de tipos
+    eprintln!("[DEBUG] Semantic analysis done, starting type checking...");
     let ast = match type_system::check(&ast) {
         Ok(a) => a,
         Err(e) => {
@@ -84,6 +88,7 @@ pub fn compile(source: &str, output: &Path) -> CompileResult {
     };
 
     // 5. Verificação de ownership
+    eprintln!("[DEBUG] Type checking done, starting borrow checker...");
     let ast = match borrow_checker::check(&ast) {
         Ok(a) => a,
         Err(e) => {
@@ -96,12 +101,15 @@ pub fn compile(source: &str, output: &Path) -> CompileResult {
     };
 
     // 6. Otimização
+    eprintln!("[DEBUG] Borrow checking done, starting optimization...");
     let optimized = optimizer::optimize(&ast);
 
     // 7. Geração de IR
+    eprintln!("[DEBUG] Optimization done, starting IR generation...");
     let ir = ir::generate_ir(&optimized);
 
     // 8. Geração de código LLVM
+    eprintln!("[DEBUG] IR generation done, starting code generation...");
     match codegen::generate(&ir, output) {
         Ok(output_file) => CompileResult {
             success: true,

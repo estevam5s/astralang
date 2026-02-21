@@ -669,6 +669,8 @@ impl Parser {
                     Ok(ASTNode::Function(f)) => methods.push(f),
                     _ => {}
                 }
+            } else {
+                self.advance();
             }
         }
 
@@ -1546,12 +1548,24 @@ impl Parser {
                     self.advance(); // consume '{'
                     let mut fields = Vec::new();
                     while !self.check(TokenType::RBrace) && !self.is_at_end() {
-                        let field_name =
+                        let field_name_token =
                             self.consume(TokenType::Identifier, "Esperado nome do campo")?;
-                        self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
-                        let value = self.expression()?;
+
+                        // Support shorthand: field instead of field: value
+                        let field_name;
+                        let value;
+                        if self.check(TokenType::Colon) {
+                            self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
+                            value = self.expression()?;
+                            field_name = field_name_token.lexeme;
+                        } else {
+                            // Shorthand: field is equivalent to field: field
+                            field_name = field_name_token.lexeme.clone();
+                            value = ASTNode::Expr(Expr::Identifier(field_name_token.lexeme));
+                        }
+
                         fields.push(FieldInit {
-                            name: field_name.lexeme,
+                            name: field_name,
                             value: Box::new(value),
                         });
                         if !self.match_any(&[TokenType::Comma]) {

@@ -335,6 +335,11 @@ impl TypeChecker {
                     self.collect_declarations(item)?;
                 }
             }
+            ASTNode::Impl(decl) => {
+                for method in &decl.methods {
+                    self.collect_declarations(&ASTNode::Function(method.clone()))?;
+                }
+            }
             _ => {}
         }
         Ok(())
@@ -632,6 +637,11 @@ impl TypeChecker {
                 }
             }
             ASTNode::Entity(decl) => {
+                for method in &decl.methods {
+                    self.validate_node(&ASTNode::Function(method.clone()))?;
+                }
+            }
+            ASTNode::Impl(decl) => {
                 for method in &decl.methods {
                     self.validate_node(&ASTNode::Function(method.clone()))?;
                 }
