@@ -264,7 +264,7 @@ impl IRGenerator {
                 var_type,
                 is_mut: _,
             } => {
-                let val = self.visit_node(value);
+                let val = self.get_operand_value(value, block);
                 let var_type = match var_type {
                     Some(t) => t.clone(),
                     None => self.infer_type_from_value(&val),

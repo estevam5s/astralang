@@ -1486,7 +1486,16 @@ impl Parser {
 
         if self.check(TokenType::StringLiteral) {
             let t = self.advance();
-            return Ok(ASTNode::Expr(Expr::Literal(Literal::Str(t.lexeme))));
+            let raw_str = t.lexeme;
+
+            // Check for format string with {} placeholders
+            if raw_str.contains("{}") {
+                // Replace {} with %lld for printf formatting (integers)
+                let format_str = raw_str.replace("{}", "%lld");
+                return Ok(ASTNode::Expr(Expr::Literal(Literal::Str(format_str))));
+            }
+
+            return Ok(ASTNode::Expr(Expr::Literal(Literal::Str(raw_str))));
         }
 
         if self.check(TokenType::CharLiteral) {

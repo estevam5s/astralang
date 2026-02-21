@@ -1,0 +1,5 @@
+// Teste de printf com formatacao
+fn main() {
+    let x = 42;
+    println("O valor de x e: %d", x);
+}
