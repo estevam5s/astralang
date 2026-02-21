@@ -377,6 +377,16 @@ pub enum Expr {
     Spawn(Box<ASTNode>),
     Await(Box<ASTNode>),
     Assignment(String, Box<ASTNode>),
+    StructLiteral(String, Vec<FieldInit>),
+    ArrayLiteral(Vec<ASTNode>),
+    CompoundAssignment(BinaryOp, Box<ASTNode>, Box<ASTNode>),
+}
+
+/// Inicialização de campo de struct
+#[derive(Debug, Clone)]
+pub struct FieldInit {
+    pub name: String,
+    pub value: Box<ASTNode>,
 }
 
 /// Literal
