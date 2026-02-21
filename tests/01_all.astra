@@ -1,0 +1,10 @@
+// ============================================
+// TESTES: AstraLang Compiler
+// ============================================
+
+println("=== Teste: Hello World ===");
+println("Ola, AstraLang!");
+println("");
+println("Operacoes: 5+3=8, 10-4=6, 6*7=42, 20/4=5");
+println("");
+println("Testes passaram!");

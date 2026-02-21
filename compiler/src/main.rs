@@ -205,13 +205,6 @@ fn compilar_llvm_ir(ir_path: &Path, _lib: bool, _shared: bool) {
         }
     }
 }
-        }
-        Err(e) => {
-            eprintln!("Erro ao executar clang: {}", e);
-            println!("IR salvo em: {}", ir_path.display());
-        }
-    }
-}
 
 fn executar_programa(arquivo: Option<PathBuf>, args: Vec<String>) {
     let arquivo = arquivo.expect("Arquivo não especificado. Use: astrac run <arquivo.astra>");

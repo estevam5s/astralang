@@ -310,6 +310,32 @@ impl IRGenerator {
 
             Expr::Identifier(name) => IRValue::Local(name.clone()),
 
+            Expr::Binary(op, left, right) => {
+                let left_val = if let ASTNode::Expr(e) = &**left {
+                    self.visit_expr_block(e, block)
+                } else {
+                    IRValue::Null
+                };
+                let right_val = if let ASTNode::Expr(e) = &**right {
+                    self.visit_expr_block(e, block)
+                } else {
+                    IRValue::Null
+                };
+
+                let irop = match op {
+                    BinaryOp::Add => IROp::Add(left_val, right_val),
+                    BinaryOp::Sub => IROp::Sub(left_val, right_val),
+                    BinaryOp::Mul => IROp::Mul(left_val, right_val),
+                    BinaryOp::Div => IROp::Div(left_val, right_val),
+                    BinaryOp::Mod => IROp::Mod(left_val, right_val),
+                    _ => IROp::Add(left_val, right_val), // Default for now
+                };
+
+                let result_name = format!("tmp.{}", block.instructions.len());
+                block.instructions.push((irop, result_name.clone()));
+                IRValue::Local(result_name)
+            }
+
             Expr::Call(func, args) => {
                 if let ASTNode::Expr(Expr::Identifier(func_name)) = func.as_ref() {
                     let mut ir_args: Vec<IRValue> = Vec::new();

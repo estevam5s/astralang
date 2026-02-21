@@ -11,6 +11,7 @@ use std::path::Path;
 pub struct CodeGen {
     output: String,
     indent: usize,
+    result_counter: usize,
 }
 
 impl CodeGen {
@@ -18,7 +19,13 @@ impl CodeGen {
         Self {
             output: String::new(),
             indent: 0,
+            result_counter: 0,
         }
+    }
+
+    fn new_result_name(&mut self) -> String {
+        self.result_counter += 1;
+        format!("%r{}", self.result_counter - 1)
     }
 
     pub fn generate(&mut self, ir: &IRModule, output_path: &Path) -> Result<String, CompileError> {
@@ -252,11 +259,13 @@ impl CodeGen {
                     })
                     .collect();
 
-                let (return_type, result_name, func_name) = if name == "println" {
-                    ("i32", "%result = ", "printf")
+                let (return_type, func_name) = if name == "println" {
+                    ("i32".to_string(), "printf".to_string())
                 } else {
-                    ("i64", "%result = ", name.as_str())
+                    ("i64".to_string(), name.clone())
                 };
+
+                let result_name = self.new_result_name();
 
                 // Add type prefixes for string arguments
                 let args_formatted: Vec<String> = args_str
@@ -270,7 +279,7 @@ impl CodeGen {
                     })
                     .collect();
 
-                if result_name.is_empty() {
+                if return_type == "void" {
                     self.add(&format!(
                         "  call {} @{}({})",
                         return_type,
@@ -278,14 +287,9 @@ impl CodeGen {
                         args_formatted.join(", ")
                     ));
                 } else {
-                    let result_str = if return_type == "i32" {
-                        "%result"
-                    } else {
-                        "%result"
-                    };
                     self.add(&format!(
                         "  {} = call {} @{}({})",
-                        result_str,
+                        result_name,
                         return_type,
                         func_name,
                         args_formatted.join(", ")
@@ -294,7 +298,8 @@ impl CodeGen {
             }
             IROp::Alloca(ty) => {
                 let ty_str = self.llvm_type(ty);
-                self.add(&format!("  %result = alloca {}", ty_str));
+                let result_name = self.new_result_name();
+                self.add(&format!("  {} = alloca {}", result_name, ty_str));
             }
             IROp::CondBr(cond, then_label, else_label) => {
                 self.add(&format!(
