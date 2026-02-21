@@ -34,6 +34,8 @@ pub enum Type {
     Enum(String),
     SelfType,
     Contract(String),
+    TypeVar(usize),
+    Lifetime(String),
 }
 
 impl std::fmt::Display for Type {
