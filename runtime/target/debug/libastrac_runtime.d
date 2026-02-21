@@ -1,0 +1,1 @@
+/Users/estevamsouza/Documents/Estacio/Disciplinas/Tecnologias\ Avançadas/language/astralang/runtime/target/debug/libastrac_runtime.rlib: /Users/estevamsouza/Documents/Estacio/Disciplinas/Tecnologias\ Avançadas/language/astralang/runtime/src/lib.rs
