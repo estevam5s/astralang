@@ -35,8 +35,6 @@ pub struct Symbol {
     pub kind: SymbolKind,
     pub symbol_type: Option<Type>,
     pub visibility: Visibility,
-    pub line: usize,
-    pub column: usize,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -63,11 +61,41 @@ pub struct SemanticAnalyzer {
     struct_fields: HashMap<String, Vec<(String, Type, Visibility)>>,
     enum_variants: HashMap<String, Vec<(String, Vec<Type>)>>,
     function_signatures: HashMap<String, (Vec<(String, Type)>, Option<Type>)>,
+    this_type: Option<String>,
 }
 
 impl SemanticAnalyzer {
     pub fn new() -> Self {
-        let global_scope = Scope::new(None);
+        let mut global_scope = Scope::new(None);
+
+        let primitive_types = [
+            "i8", "i16", "i32", "i64", "i128", "u8", "u16", "u32", "u64", "u128", "f32", "f64",
+            "bool", "char", "str", "String",
+        ];
+        for t in primitive_types {
+            global_scope.define(
+                t.to_string(),
+                Symbol {
+                    name: t.to_string(),
+                    kind: SymbolKind::Struct,
+                    symbol_type: Some(Type::Named(t.to_string())),
+                    visibility: Visibility::Public,
+                },
+            );
+        }
+
+        global_scope.define(
+            "println".to_string(),
+            Symbol {
+                name: "println".to_string(),
+                kind: SymbolKind::Function,
+                symbol_type: Some(Type::Function(
+                    Box::new(Type::Void),
+                    vec![Type::Named("str".to_string())],
+                )),
+                visibility: Visibility::Public,
+            },
+        );
 
         Self {
             scopes: vec![global_scope],
@@ -76,6 +104,7 @@ impl SemanticAnalyzer {
             struct_fields: HashMap::new(),
             enum_variants: HashMap::new(),
             function_signatures: HashMap::new(),
+            this_type: None,
         }
     }
 
@@ -84,7 +113,7 @@ impl SemanticAnalyzer {
         self.validate_node(ast)?;
 
         if !self.errors.is_empty() {
-            return Err(self.errors[0].clone());
+            return Err(self.errors.remove(0));
         }
 
         Ok(ast.clone())
@@ -103,16 +132,12 @@ impl SemanticAnalyzer {
                     SymbolKind::Module,
                     None,
                     Visibility::Public,
-                    0,
-                    0,
                 );
 
                 self.enter_scope();
-
                 for item in &module.items {
                     self.collect_declarations(item)?;
                 }
-
                 self.exit_scope();
             }
             ASTNode::Struct(decl) => {
@@ -128,8 +153,6 @@ impl SemanticAnalyzer {
                     SymbolKind::Struct,
                     Some(Type::Named(decl.name.clone())),
                     decl.vis.clone(),
-                    0,
-                    0,
                 );
             }
             ASTNode::Entity(decl) => {
@@ -145,8 +168,6 @@ impl SemanticAnalyzer {
                     SymbolKind::Entity,
                     Some(Type::Named(decl.name.clone())),
                     decl.vis.clone(),
-                    0,
-                    0,
                 );
             }
             ASTNode::Enum(decl) => {
@@ -162,8 +183,6 @@ impl SemanticAnalyzer {
                     SymbolKind::Enum,
                     Some(Type::Enum(decl.name.clone())),
                     decl.vis.clone(),
-                    0,
-                    0,
                 );
             }
             ASTNode::Contract(decl) => {
@@ -172,8 +191,22 @@ impl SemanticAnalyzer {
                     SymbolKind::Contract,
                     Some(Type::Contract(decl.name.clone())),
                     Visibility::Public,
-                    0,
-                    0,
+                );
+            }
+            ASTNode::Trait(decl) => {
+                self.define_symbol(
+                    decl.name.clone(),
+                    SymbolKind::Trait,
+                    None,
+                    Visibility::Public,
+                );
+            }
+            ASTNode::Impl(decl) => {
+                self.define_symbol(
+                    format!("impl_{}", decl.target_type),
+                    SymbolKind::Trait,
+                    None,
+                    Visibility::Public,
                 );
             }
             ASTNode::Function(decl) => {
@@ -190,8 +223,14 @@ impl SemanticAnalyzer {
                     SymbolKind::Function,
                     decl.return_type.clone(),
                     decl.vis.clone(),
-                    0,
-                    0,
+                );
+            }
+            ASTNode::Const(decl) => {
+                self.define_symbol(
+                    decl.name.clone(),
+                    SymbolKind::Constant,
+                    Some(decl.const_type.clone()),
+                    decl.vis.clone(),
                 );
             }
             _ => {}
@@ -202,8 +241,22 @@ impl SemanticAnalyzer {
     fn validate_node(&mut self, node: &ASTNode) -> Result<(), CompileError> {
         match node {
             ASTNode::Program(decls) => {
+                let mut has_main = false;
                 for decl in decls {
+                    if let ASTNode::Function(f) = decl {
+                        if f.name == "main" {
+                            has_main = true;
+                        }
+                    }
                     self.validate_node(decl)?;
+                }
+                if !has_main {
+                    self.errors.push(CompileError {
+                        message: "Função 'main' não encontrada".to_string(),
+                        line: 0,
+                        column: 0,
+                        filename: String::new(),
+                    });
                 }
             }
             ASTNode::Function(func) => {
@@ -220,8 +273,6 @@ impl SemanticAnalyzer {
                         kind,
                         Some(param.param_type.clone()),
                         Visibility::Private,
-                        0,
-                        0,
                     );
                 }
 
@@ -238,35 +289,87 @@ impl SemanticAnalyzer {
             }
             ASTNode::Let {
                 name,
-                value: _,
+                value,
                 var_type,
                 is_mut: _,
             } => {
-                self.define_symbol(
-                    name.clone(),
-                    SymbolKind::Variable,
-                    var_type.clone(),
-                    Visibility::Private,
-                    0,
-                    0,
-                );
+                self.validate_node(value)?;
+
+                if !self.lookup_symbol(name) {
+                    self.define_symbol(
+                        name.clone(),
+                        SymbolKind::Variable,
+                        var_type.clone(),
+                        Visibility::Private,
+                    );
+                } else {
+                    self.errors.push(CompileError {
+                        message: format!("Variável '{}' já declarada neste escopo", name),
+                        line: 0,
+                        column: 0,
+                        filename: String::new(),
+                    });
+                }
             }
             ASTNode::If(if_stmt) => {
+                self.validate_node(&if_stmt.condition)?;
                 self.validate_node(&ASTNode::Block(if_stmt.then_block.clone()))?;
                 if let Some(else_block) = &if_stmt.else_block {
                     self.validate_node(else_block)?;
                 }
             }
             ASTNode::While(while_stmt) => {
+                self.validate_node(&while_stmt.condition)?;
                 self.validate_node(&ASTNode::Block(while_stmt.body.clone()))?;
             }
+            ASTNode::Loop(loop_stmt) => {
+                self.validate_node(&ASTNode::Block(loop_stmt.body.clone()))?;
+            }
             ASTNode::For(for_stmt) => {
+                self.enter_scope();
+                self.validate_node(&for_stmt.iter)?;
+                self.define_symbol(
+                    for_stmt.var.clone(),
+                    SymbolKind::Variable,
+                    None,
+                    Visibility::Private,
+                );
                 self.validate_node(&ASTNode::Block(for_stmt.body.clone()))?;
+                self.exit_scope();
             }
             ASTNode::Match(match_stmt) => {
+                self.validate_node(&match_stmt.expr)?;
                 for arm in &match_stmt.arms {
+                    self.enter_scope();
                     self.validate_node(&arm.body)?;
+                    self.exit_scope();
                 }
+            }
+            ASTNode::Return(expr) => {
+                if let Some(e) = expr {
+                    self.validate_node(e)?;
+                }
+            }
+            ASTNode::Break(expr) => {
+                if let Some(e) = expr {
+                    self.validate_node(e)?;
+                }
+            }
+            ASTNode::Continue => {}
+            ASTNode::Throw(expr) => {
+                self.validate_node(expr)?;
+            }
+            ASTNode::Attempt(attempt_stmt) => {
+                self.validate_node(&ASTNode::Block(attempt_stmt.try_block.clone()))?;
+                self.enter_scope();
+                self.define_symbol(
+                    attempt_stmt.catch_var.clone(),
+                    SymbolKind::Variable,
+                    attempt_stmt.catch_type.clone(),
+                    Visibility::Private,
+                );
+                self.validate_node(&ASTNode::Block(attempt_stmt.recover_block.clone()))?;
+                self.exit_scope();
             }
             ASTNode::Module(module) => {
                 self.enter_scope();
@@ -275,8 +378,189 @@ impl SemanticAnalyzer {
                 }
                 self.exit_scope();
             }
-            ASTNode::Expr(_) => {}
-            _ => {}
+            ASTNode::Entity(decl) => {
+                let prev_this = self.this_type.clone();
+                self.this_type = Some(decl.name.clone());
+
+                self.enter_scope();
+                self.define_symbol(
+                    "self".to_string(),
+                    SymbolKind::SelfParameter,
+                    Some(Type::Named(decl.name.clone())),
+                    Visibility::Private,
+                );
+
+                for field in &decl.fields {
+                    self.define_symbol(
+                        field.name.clone(),
+                        SymbolKind::Field,
+                        Some(field.field_type.clone()),
+                        field.vis.clone(),
+                    );
+                }
+
+                for method in &decl.methods {
+                    self.validate_node(&ASTNode::Function(method.clone()))?;
+                }
+
+                self.exit_scope();
+                self.this_type = prev_this;
+            }
+            ASTNode::Struct(_) | ASTNode::Contract(_) | ASTNode::Trait(_) => {}
+            ASTNode::Expr(expr) => {
+                self.validate_expression(expr)?;
+            }
+            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Enum(_) | ASTNode::Impl(_) => {}
+        }
+        Ok(())
+    }
+
+    fn validate_expression(&mut self, expr: &Expr) -> Result<(), CompileError> {
+        match expr {
+            Expr::Literal(_) => {}
+            Expr::Identifier(name) => {
+                if !self.lookup_symbol(name) {
+                    self.errors.push(CompileError {
+                        message: format!("Identificador '{}' não encontrado", name),
+                        line: 0,
+                        column: 0,
+                        filename: String::new(),
+                    });
+                }
+            }
+            Expr::Binary(_, left, right) => {
+                self.validate_node(left)?;
+                self.validate_node(right)?;
+            }
+            Expr::Unary(_, operand) => {
+                self.validate_node(operand)?;
+            }
+            Expr::Call(func, args) => {
+                self.validate_node(func)?;
+                for arg in args {
+                    self.validate_node(arg)?;
+                }
+            }
+            Expr::Index(obj, index) => {
+                self.validate_node(obj)?;
+                self.validate_node(index)?;
+            }
+            Expr::FieldAccess(obj, _) => {
+                self.validate_node(obj)?;
+            }
+            Expr::MethodCall(obj, _, args) => {
+                self.validate_node(obj)?;
+                for arg in args {
+                    self.validate_node(arg)?;
+                }
+            }
+            Expr::Closure(closure) => {
+                self.enter_scope();
+                for param in &closure.params {
+                    self.define_symbol(
+                        param.name.clone(),
+                        SymbolKind::Param,
+                        Some(param.param_type.clone()),
+                        Visibility::Private,
+                    );
+                }
+                self.validate_node(&ASTNode::Block(closure.body.clone()))?;
+                self.exit_scope();
+            }
+            Expr::Block(block) => {
+                self.validate_node(&ASTNode::Block(block.clone()))?;
+            }
+            Expr::ArrayLiteral(elements) => {
+                for elem in elements {
+                    self.validate_node(elem)?;
+                }
+            }
+            Expr::Tuple(elements) => {
+                for elem in elements {
+                    self.validate_node(elem)?;
+                }
+            }
+            Expr::Cast(expr, _) => {
+                self.validate_node(expr)?;
+            }
+            Expr::TypeAnnotation(expr, _) => {
+                self.validate_node(expr)?;
+            }
+            Expr::Assignment(_, value) => {
+                self.validate_node(value)?;
+            }
+            Expr::CompoundAssignment(_, left, right) => {
+                self.validate_node(left)?;
+                self.validate_node(right)?;
+            }
+            Expr::StructLiteral(name, fields) => {
+                if !self.struct_fields.contains_key(name)
+                    && !self.this_type.as_ref().map_or(false, |t| t == name)
+                {
+                    self.errors.push(CompileError {
+                        message: format!("Struct '{}' não encontrado", name),
+                        line: 0,
+                        column: 0,
+                        filename: String::new(),
+                    });
+                }
+                for field in fields {
+                    self.validate_node(&field.value)?;
+                }
+            }
+            Expr::EnumVariant(name, _variant, args) => {
+                if !self.enum_variants.contains_key(name) {
+                    self.errors.push(CompileError {
+                        message: format!("Enum '{}' não encontrado", name),
+                        line: 0,
+                        column: 0,
+                        filename: String::new(),
+                    });
+                }
+                for arg in args {
+                    self.validate_node(arg)?;
+                }
+            }
+            Expr::TupleIndex(obj, _) => {
+                self.validate_node(obj)?;
+            }
+            Expr::Range(start, end, _) => {
+                if let Some(s) = start {
+                    self.validate_node(&s)?;
+                }
+                if let Some(e) = end {
+                    self.validate_node(&e)?;
+                }
+            }
+            Expr::Slice(arr, start, end) => {
+                self.validate_node(arr)?;
+                self.validate_node(start)?;
+                self.validate_node(end)?;
+            }
+            Expr::Spawn(expr) => {
+                self.validate_node(expr)?;
+            }
+            Expr::Await(expr) => {
+                self.validate_node(expr)?;
+            }
+            Expr::Try(expr, _, block) => {
+                self.validate_node(expr)?;
+                self.validate_node(&ASTNode::Block(block.clone()))?;
+            }
+            Expr::Throw(expr) => {
+                self.validate_node(expr)?;
+            }
+            Expr::Borrow(expr, _) => {
+                self.validate_node(expr)?;
+            }
+            Expr::Move(expr) => {
+                self.validate_node(expr)?;
+            }
+            Expr::Ternary(cond, then, else_) => {
+                self.validate_node(cond)?;
+                self.validate_node(then)?;
+                self.validate_node(else_)?;
+            }
         }
         Ok(())
     }
@@ -299,16 +583,12 @@ impl SemanticAnalyzer {
         kind: SymbolKind,
         symbol_type: Option<Type>,
         visibility: Visibility,
-        line: usize,
-        column: usize,
     ) {
         let symbol = Symbol {
             name: name.clone(),
             kind,
             symbol_type,
             visibility,
-            line,
-            column,
         };
 
         if self.current_scope < self.scopes.len() {
@@ -316,7 +596,7 @@ impl SemanticAnalyzer {
         }
     }
 
-    fn _lookup_symbol(&self, name: &str) -> bool {
+    fn lookup_symbol(&self, name: &str) -> bool {
         let mut scope_idx = self.current_scope;
 
         while scope_idx < self.scopes.len() {
