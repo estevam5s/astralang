@@ -131,6 +131,90 @@ impl CodeGen {
                     self.value_to_string(r)
                 ));
             }
+            IROp::Mod(l, r) => {
+                self.add(&format!(
+                    "  %result = srem i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::And(l, r) => {
+                self.add(&format!(
+                    "  %result = and i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Or(l, r) => {
+                self.add(&format!(
+                    "  %result = or i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Xor(l, r) => {
+                self.add(&format!(
+                    "  %result = xor i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Shl(l, r) => {
+                self.add(&format!(
+                    "  %result = shl i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Shr(l, r) => {
+                self.add(&format!(
+                    "  %result = lshr i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Equal(l, r) => {
+                self.add(&format!(
+                    "  %result = icmp eq i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::NotEqual(l, r) => {
+                self.add(&format!(
+                    "  %result = icmp ne i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Less(l, r) => {
+                self.add(&format!(
+                    "  %result = icmp slt i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::LessEqual(l, r) => {
+                self.add(&format!(
+                    "  %result = icmp sle i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::Greater(l, r) => {
+                self.add(&format!(
+                    "  %result = icmp sgt i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
+            IROp::GreaterEqual(l, r) => {
+                self.add(&format!(
+                    "  %result = icmp sge i64 {}, {}",
+                    self.value_to_string(l),
+                    self.value_to_string(r)
+                ));
+            }
             IROp::Load(ptr) => {
                 self.add(&format!(
                     "  %result = load i64, i64* {}",
@@ -160,6 +244,80 @@ impl CodeGen {
                     "  %result = call i64 @{}({})",
                     name,
                     args_str.join(", ")
+                ));
+            }
+            IROp::Alloca(ty) => {
+                let ty_str = self.llvm_type(ty);
+                self.add(&format!("  %result = alloca {}", ty_str));
+            }
+            IROp::Br(label) => {
+                self.add(&format!("  br label %{}", label));
+            }
+            IROp::CondBr(cond, then_label, else_label) => {
+                self.add(&format!(
+                    "  br i1 {}, label %{}, label %{}",
+                    self.value_to_string(cond),
+                    then_label,
+                    else_label
+                ));
+            }
+            IROp::Ret(val) => {
+                if let Some(v) = val {
+                    self.add(&format!("  ret i64 {}", self.value_to_string(v)));
+                } else {
+                    self.add("  ret void");
+                }
+            }
+            IROp::Phi(_) => {
+                self.add("  %result = phi i64 [ 0, %entry ]");
+            }
+            IROp::BitCast(val, ty) => {
+                self.add(&format!(
+                    "  %result = bitcast {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
+                ));
+            }
+            IROp::Sext(val, ty) => {
+                self.add(&format!(
+                    "  %result = sext {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
+                ));
+            }
+            IROp::Zext(val, ty) => {
+                self.add(&format!(
+                    "  %result = zext {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
+                ));
+            }
+            IROp::Trunc(val, ty) => {
+                self.add(&format!(
+                    "  %result = trunc {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
+                ));
+            }
+            IROp::SIToFP(val, ty) => {
+                self.add(&format!(
+                    "  %result = sitofp {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
+                ));
+            }
+            IROp::UIToFP(val, ty) => {
+                self.add(&format!(
+                    "  %result = uitofp {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
+                ));
+            }
+            IROp::FPToSI(val, ty) => {
+                self.add(&format!(
+                    "  %result = fptosi {} to {}",
+                    self.value_to_string(val),
+                    self.llvm_type(ty)
                 ));
             }
         }
@@ -228,6 +386,7 @@ impl CodeGen {
             IRValue::Local(name) => format!("%{}", name),
             IRValue::Global(name) => format!("@{}", name),
             IRValue::Register(n) => format!("%reg{}", n),
+            IRValue::Null => "null".to_string(),
         }
     }
 

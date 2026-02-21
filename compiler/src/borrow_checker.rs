@@ -276,7 +276,7 @@ impl BorrowChecker {
                 }
             }
             Expr::Move(expr) => {
-                if let Expr::Identifier(name) = expr.as_ref() {
+                if let ASTNode::Expr(Expr::Identifier(name)) = expr.as_ref() {
                     if let Some(state) = self.variable_owners.get(name) {
                         if *state == OwnershipState::BorrowedMutable
                             || *state == OwnershipState::BorrowedImmutable
