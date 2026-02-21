@@ -182,70 +182,33 @@ fn compilar_llvm_ir(ir_path: &Path, _lib: bool, _shared: bool) {
 
     println!("Tentando compilar IR para executável...");
 
-    // Try different possible locations for llc
-    let llc_paths = [
-        "llc",
-        "/opt/homebrew/opt/llvm/bin/llc",
-        "/usr/local/opt/llvm/bin/llc",
-    ];
+    // Try to compile with clang directly
+    let compile_result = std::process::Command::new("clang")
+        .args(["-x", "ir", "-o"])
+        .arg(&output_exe)
+        .arg(ir_path)
+        .output();
 
-    let mut llc_cmd = None;
-    for path in &llc_paths {
-        let result = std::process::Command::new(path).arg("--version").output();
-        if let Ok(output) = result {
+    match compile_result {
+        Ok(output) => {
             if output.status.success() {
-                llc_cmd = Some(*path);
-                break;
+                println!("Executável gerado: {}", output_exe.display());
+            } else {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                eprintln!("Erro ao compilar: {}", stderr);
+                println!("IR salvo em: {}", ir_path.display());
             }
+        }
+        Err(e) => {
+            eprintln!("Erro ao executar clang: {}", e);
+            println!("IR salvo em: {}", ir_path.display());
         }
     }
-
-    match llc_cmd {
-        Some(llc_path) => {
-            // Compile with llc
-            let compile_result = std::process::Command::new(llc_path)
-                .args(["-O3", "-relocation-model=pic"])
-                .arg(ir_path)
-                .arg("-o")
-                .arg(output_exe.with_extension("s"))
-                .output();
-
-            if let Ok(output) = compile_result {
-                if output.status.success() {
-                    // Assemble to object file
-                    let asm_path = output_exe.with_extension("s");
-                    let obj_path = output_exe.with_extension("o");
-
-                    let clang_result = std::process::Command::new("clang")
-                        .args(["-c", "-o"])
-                        .arg(&obj_path)
-                        .arg(&asm_path)
-                        .output();
-
-                    if let Ok(clang_out) = clang_result {
-                        if clang_out.status.success() {
-                            // Link (need to provide runtime)
-                            let link_result = std::process::Command::new("clang")
-                                .args(["-o"])
-                                .arg(&output_exe)
-                                .arg(&obj_path)
-                                .output();
-
-                            if let Ok(link_out) = link_result {
-                                if link_out.status.success() {
-                                    println!("Executável gerado: {}", output_exe.display());
-                                    return;
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            println!("Erro ao compilar IR. IR salvo em: {}", ir_path.display());
+}
         }
-        None => {
-            println!("LLVM não disponível. IR salvo em: {}", ir_path.display());
-            println!("Para compilar manualmente, instale LLVM e use: /opt/homebrew/opt/llvm/bin/llc -O3 {}", ir_path.display());
+        Err(e) => {
+            eprintln!("Erro ao executar clang: {}", e);
+            println!("IR salvo em: {}", ir_path.display());
         }
     }
 }

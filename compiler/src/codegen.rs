@@ -41,6 +41,11 @@ impl CodeGen {
             self.add("");
         }
 
+        // External declarations for runtime functions
+        self.add("declare i32 @printf(i8*, ...)");
+        self.add("declare void @exit(i32)");
+        self.add("");
+
         // Generate functions
         for func in &ir.functions {
             self.generate_function(func);
@@ -243,21 +248,49 @@ impl CodeGen {
                     .iter()
                     .map(|a| match a {
                         IRValue::Global(s) => format!("@{}", s),
-                        IRValue::Constant(IRConstant::String(s)) => format!("@.str{}", s),
                         _ => self.value_to_string(a),
                     })
                     .collect();
 
-                // For println, use i8* for string arguments
-                let return_type = if name == "println" { "void" } else { "i64" };
-                let args_types: Vec<&str> = args.iter().map(|_| "i8*").collect();
+                let (return_type, result_name, func_name) = if name == "println" {
+                    ("i32", "%result = ", "printf")
+                } else {
+                    ("i64", "%result = ", name.as_str())
+                };
 
-                self.add(&format!(
-                    "  %result = call {} @{}({})",
-                    return_type,
-                    name,
-                    args_types.join(", ")
-                ));
+                // Add type prefixes for string arguments
+                let args_formatted: Vec<String> = args_str
+                    .iter()
+                    .map(|s| {
+                        if s.starts_with("@str.") || s.starts_with("@") {
+                            format!("i8* {}", s)
+                        } else {
+                            s.clone()
+                        }
+                    })
+                    .collect();
+
+                if result_name.is_empty() {
+                    self.add(&format!(
+                        "  call {} @{}({})",
+                        return_type,
+                        func_name,
+                        args_formatted.join(", ")
+                    ));
+                } else {
+                    let result_str = if return_type == "i32" {
+                        "%result"
+                    } else {
+                        "%result"
+                    };
+                    self.add(&format!(
+                        "  {} = call {} @{}({})",
+                        result_str,
+                        return_type,
+                        func_name,
+                        args_formatted.join(", ")
+                    ));
+                }
             }
             IROp::Alloca(ty) => {
                 let ty_str = self.llvm_type(ty);

@@ -4,10 +4,13 @@ target triple = "x86_64-apple-darwin"
 
 @str.0 = private constant [18 x i8] c"Hello, AstraLang!\00"
 
+declare i32 @printf(i8*, ...)
+declare void @exit(i32)
+
 define void @_astrac_start (
 ) {
 entry:
-  %result = call i64 @println(@str.0)
+  %result = call i32 @printf(i8* @str.0)
   ret void
 }
 

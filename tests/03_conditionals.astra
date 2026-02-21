@@ -1,0 +1,24 @@
+// ============================================
+// TESTE 3: Condicionais
+// ============================================
+
+println("=== Teste 3: Condicionais ===");
+
+let a: i32 = 5;
+let b: i32 = 10;
+
+if a < b {
+    println("a < b: verdadeiro");
+} else {
+    println("a < b: falso");
+}
+
+if a == b {
+    println("a == b: verdadeiro");
+} else {
+    println("a == b: falso");
+}
+
+if a > 0 && b > 0 {
+    println("a > 0 E b > 0: verdadeiro");
+}
