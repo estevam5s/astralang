@@ -1449,12 +1449,20 @@ impl Parser {
                     self.consume(TokenType::RParen, "Esperado ')' após argumentos")?;
                 }
 
-                // Treat as static method call: TypeName::method(args)
-                expr = ASTNode::Expr(Expr::StaticCall(
-                    Box::new(ASTNode::Expr(Expr::Identifier(type_or_enum_name))),
-                    variant_name.lexeme,
-                    args,
-                ));
+                // If no parentheses, treat as static access (field or constant)
+                if args.is_empty() {
+                    expr = ASTNode::Expr(Expr::FieldAccess(
+                        Box::new(ASTNode::Expr(Expr::Identifier(type_or_enum_name))),
+                        variant_name.lexeme,
+                    ));
+                } else {
+                    // Treat as static method call: TypeName::method(args)
+                    expr = ASTNode::Expr(Expr::StaticCall(
+                        Box::new(ASTNode::Expr(Expr::Identifier(type_or_enum_name))),
+                        variant_name.lexeme,
+                        args,
+                    ));
+                }
             } else {
                 break;
             }
@@ -1681,7 +1689,14 @@ impl Parser {
 
         self.consume(TokenType::Pipe, "Esperado '|'")?;
 
-        let body = self.block()?;
+        // Support both block body { ... } and expression body
+        let body = if self.check(TokenType::LBrace) {
+            self.block()?
+        } else {
+            // Single expression body - create a block with one expression
+            let expr = self.expression()?;
+            Block { stmts: vec![expr] }
+        };
 
         Ok(ASTNode::Expr(Expr::Closure(Closure {
             params,

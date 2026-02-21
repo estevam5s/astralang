@@ -1,0 +1,9 @@
+// Teste de try/catch (attempt/recover)
+fn main() {
+    attempt {
+        println("Tentando...");
+    } recover (e) {
+        println("Erro: ");
+    }
+    println("Try/Catch funciona!");
+}
