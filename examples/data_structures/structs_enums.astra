@@ -16,7 +16,8 @@ struct Retangulo {
 }
 
 fn criar_ponto(x: f64, y: f64) -> Ponto {
-    Ponto { x: x, y: y }
+    let p: Ponto = Ponto;
+    p
 }
 
 fn area_retangulo(r: Retangulo) -> f64 {

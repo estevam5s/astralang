@@ -387,10 +387,11 @@ impl Parser {
         self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
         let field_type = self.type_()?;
 
-        self.consume(
-            TokenType::Semicolon,
-            "Esperado ';' após declaração de campo",
-        )?;
+        if self.check(TokenType::Semicolon) {
+            self.advance();
+        } else if self.check(TokenType::Comma) {
+            self.advance();
+        }
 
         Ok(FieldDecl {
             name: name_token.lexeme,

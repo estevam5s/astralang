@@ -10,7 +10,8 @@ entity Pessoa {
     
     // Construtor
     fn new(nome: str, idade: i32) -> Self {
-        Self { nome, idade }
+        let p: Pessoa = Pessoa;
+        p
     }
     
     // Método de instância
