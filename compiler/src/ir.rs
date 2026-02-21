@@ -320,31 +320,58 @@ impl IRGenerator {
                 Literal::Null => IRValue::Constant(IRConstant::Null),
             },
 
-            Expr::Identifier(name) => IRValue::Local(name.clone()),
+            Expr::Identifier(name) => {
+                // Check if this is a local variable (allocated)
+                if self.allocated_vars.contains_key(name) {
+                    // Load from the variable
+                    let load_name = format!("load.{}", name);
+                    block
+                        .instructions
+                        .push((IROp::Load(IRValue::Local(name.clone())), load_name));
+                    IRValue::Local(name.clone())
+                } else {
+                    // It's a global or constant
+                    IRValue::Local(name.clone())
+                }
+            }
 
             Expr::Binary(op, left, right) => {
-                let left_val = if let ASTNode::Expr(e) = &**left {
-                    self.visit_expr_block(e, block)
-                } else {
-                    IRValue::Null
-                };
-                let right_val = if let ASTNode::Expr(e) = &**right {
-                    self.visit_expr_block(e, block)
-                } else {
-                    IRValue::Null
-                };
+                // Get left operand value
+                let left_val = self.get_operand_value(left, block);
+
+                // Get right operand value
+                let right_val = self.get_operand_value(right, block);
 
                 let irop = match op {
-                    BinaryOp::Add => IROp::Add(left_val, right_val),
-                    BinaryOp::Sub => IROp::Sub(left_val, right_val),
-                    BinaryOp::Mul => IROp::Mul(left_val, right_val),
-                    BinaryOp::Div => IROp::Div(left_val, right_val),
-                    BinaryOp::Mod => IROp::Mod(left_val, right_val),
-                    _ => IROp::Add(left_val, right_val), // Default for now
+                    BinaryOp::Add => IROp::Add(left_val.clone(), right_val.clone()),
+                    BinaryOp::Sub => IROp::Sub(left_val.clone(), right_val.clone()),
+                    BinaryOp::Mul => IROp::Mul(left_val.clone(), right_val.clone()),
+                    BinaryOp::Div => IROp::Div(left_val.clone(), right_val.clone()),
+                    BinaryOp::Mod => IROp::Mod(left_val.clone(), right_val.clone()),
+                    BinaryOp::Less => IROp::Less(left_val.clone(), right_val.clone()),
+                    BinaryOp::Greater => IROp::Greater(left_val.clone(), right_val.clone()),
+                    BinaryOp::LessEq => IROp::LessEqual(left_val.clone(), right_val.clone()),
+                    BinaryOp::GreaterEq => IROp::GreaterEqual(left_val.clone(), right_val.clone()),
+                    BinaryOp::Equal => IROp::Equal(left_val.clone(), right_val.clone()),
+                    BinaryOp::NotEqual => IROp::NotEqual(left_val.clone(), right_val.clone()),
+                    _ => IROp::Add(left_val.clone(), right_val.clone()),
                 };
 
                 let result_name = format!("tmp.{}", block.instructions.len());
                 block.instructions.push((irop, result_name.clone()));
+
+                // Store result in a temporary
+                block
+                    .instructions
+                    .push((IROp::Alloca(Type::Int64), result_name.clone()));
+                block.instructions.push((
+                    IROp::Store(
+                        IRValue::Local(result_name.clone()),
+                        IRValue::Local(result_name.clone()),
+                    ),
+                    format!("store.tmp.{}", result_name),
+                ));
+
                 IRValue::Local(result_name)
             }
 
