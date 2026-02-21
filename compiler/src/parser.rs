@@ -1519,7 +1519,8 @@ impl Parser {
             let lexeme = t.lexeme.clone();
 
             // Verificar se é um tipo (keywords de tipos)
-            if lexeme == "str"
+            // Also include Self for struct literals
+            let is_type_keyword = lexeme == "str"
                 || lexeme == "i8"
                 || lexeme == "i16"
                 || lexeme == "i32"
@@ -1536,15 +1537,12 @@ impl Parser {
                 || lexeme == "char"
                 || lexeme == "void"
                 || lexeme == "String"
-                || lexeme == "Self"
-            {
-                // É um tipo, retornar como identifier
-            }
+                || lexeme == "Self";
 
             // Check for struct literal: Type { field: value, ... }
             // Only parse as struct literal if we see a valid field pattern (identifier followed by colon)
             // This prevents treating `if a { }` as a struct literal
-            if self.check(TokenType::LBrace) {
+            if self.check(TokenType::LBrace) && (is_type_keyword || lexeme == "Self") {
                 // Look ahead to check if this is a valid struct literal pattern
                 let mut lookahead_idx = self.current;
                 let tokens = &self.tokens;
