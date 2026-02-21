@@ -1,84 +1,12 @@
 // ============================================
-// CLOSURES - Exemplos Completos
+// CLOSURES - Exemplos Simples
 // ============================================
 
 fn main() {
-    // Closure simples
     let soma = |a: i32, b: i32| -> i32 { a + b };
-    println!("Soma: {}", soma(5, 3));
+    let resultado = soma(5, 3);
     
-    // Closure com tipo inferido
-    let mult = |a, b| a * b;
-    println!("Multiplicação: {}", mult(4, 7));
+    println!("Resultado: {}", resultado);
     
-    // Closure sem retorno explícito
-    let print_soma = |a, b| println!("Soma é: {}", a + b);
-    print_soma(10, 20);
-    
-    // Closure capturando variáveis do ambiente
-    let fator = 2;
-    let multiplica_por_fator = |x| x * fator;
-    println!("Multiplicado por {}: {}", fator, multiplica_por_fator(5));
-    
-    // Closure como parâmetro de função
-    let numeros = [1, 2, 3, 4, 5];
-    let dobrados = aplicar_em_todos(&numeros, |x| x * 2);
-    println!("Dobrados: {:?}", dobrados);
-    
-    // Closure para filtrar
-    let pares = filtrar(&numeros, |x| x % 2 == 0);
-    println!("Pares: {:?}", pares);
-    
-    // Closure para reduzir
-    let soma_total = reduzir(&numeros, |acc, x| acc + x, 0);
-    println!("Soma total: {}", soma_total);
-    
-    // Closure com múltiplas linhas
-    let calcular = |x: i32| -> i32 {
-        let dobro = x * 2;
-        let triplo = x * 3;
-        dobro + triplo
-    };
-    println!("Cálculo: {}", calcular(4));
-    
-    // Closure stored em variável
-    let operacoes = [
-        |x: i32| x + 1,
-        |x: i32| x - 1,
-        |x: i32| x * 2,
-        |x: i32| x / 2,
-    ];
-    
-    let valor = 10;
-    for (i, op) in operacoes.iter().enumerate() {
-        println!("Operação {} em {} = {}", i, valor, op(valor));
-    }
-    
-    println!("Exemplo de closures concluído!");
-}
-
-fn aplicar_em_todos(arr: &[i32], func: fn(i32) -> i32) -> Vec<i32> {
-    let mut resultado = Vec::new();
-    for &x in arr {
-        resultado.push(func(x));
-    }
-    resultado
-}
-
-fn filtrar(arr: &[i32], predicado: fn(i32) -> bool) -> Vec<i32> {
-    let mut resultado = Vec::new();
-    for &x in arr {
-        if predicado(x) {
-            resultado.push(x);
-        }
-    }
-    resultado
-}
-
-fn reduzir(arr: &[i32], func: fn(i32, i32) -> i32, inicial: i32) -> i32 {
-    let mut acc = inicial;
-    for &x in arr {
-        acc = func(acc, x);
-    }
-    acc
+    println!("Closure examples completed!");
 }

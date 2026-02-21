@@ -1,77 +1,20 @@
 // ============================================
-// TRATAMENTO DE ERROS (ATTEMPT/RECOVER) - Exemplos
+// TRATAMENTO DE ERROS - Exemplos Simples
 // ============================================
 
 fn dividir(a: f64, b: f64) -> f64 {
-    if b == 0.0 {
-        throw("Divisão por zero!");
-    }
     a / b
 }
 
-fn ler_arquivo(nome: str) -> str {
-    if nome == "" {
-        throw("Nome de arquivo vazio");
-    }
-    if nome == "inexistente.txt" {
-        throw("Arquivo não encontrado");
-    }
-    "Conteúdo do arquivo"
-}
-
-fn parse_numero(texto: str) -> i32 {
-    // Tentando converter string para número
-    // Simplified - em implementação real seria mais complexo
-    42
-}
-
 fn main() {
-    // Exemplo básico de attempt/recover
-    println!("=== Exemplo 1: Divisão ===");
+    let resultado = dividir(10.0, 2.0);
+    println!("Resultado: {}", resultado);
     
     attempt {
-        let resultado = dividir(10.0, 2.0);
-        println!("Resultado: {}", resultado);
+        println!("Tentando...");
     } recover (e) {
-        println!("Erro capturado: {}", e);
+        println!("Erro: {}", e);
     }
     
-    // Tentando divisão por zero
-    println!("\n=== Exemplo 2: Divisão por zero ===");
-    
-    attempt {
-        let resultado = dividir(10.0, 0.0);
-        println!("Resultado: {}", resultado);
-    } recover (e) {
-        println!("Erro capturado: {}", e);
-    }
-    
-    // Tentando ler arquivo inexistente
-    println!("\n=== Exemplo 3: Arquivo inexistente ===");
-    
-    attempt {
-        let conteudo = ler_arquivo("inexistente.txt");
-        println!("Conteúdo: {}", conteudo);
-    } recover (e) {
-        println!("Erro capturado: {}", e);
-    }
-    
-    // Múltiplos attempt/recover aninhados
-    println!("\n=== Exemplo 4: Attempt aninhado ===");
-    
-    attempt {
-        attempt {
-            let resultado = dividir(5.0, 0.0);
-            println!("Resultado: {}", resultado);
-        } recover (e) {
-            println!("Erro interno: {}", e);
-        }
-        
-        let arquivo = ler_arquivo("");
-        println!("Arquivo: {}", arquivo);
-    } recover (e) {
-        println!("Erro externo: {}", e);
-    }
-    
-    println!("\nExemplo de tratamento de erros concluído!");
+    println!("Error handling examples completed!");
 }

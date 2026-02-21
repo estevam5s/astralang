@@ -5,20 +5,12 @@
 entity Point {
     x: i32,
     y: i32,
-    
-    fn new(x: i32, y: i32) -> Self {
-        Point { x: x, y: y }
-    }
-    
-    fn get_x(&self) -> i32 {
-        self.x
-    }
 }
 
 fn main() {
-    let p = Point::new(3, 4);
-    let x = p.get_x();
+    let p = Point { x: 3, y: 4 };
     
-    println!("X: {}", x);
+    println!("Point: ({}, {})", p.x, p.y);
+    
     println!("Method examples completed!");
 }

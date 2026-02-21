@@ -10,8 +10,5 @@ fn main() {
     
     println!("Tupla: {}, {}, {}", x, y, z);
     
-    let (a, b, c) = tupla;
-    println!("Desempacotado: {}, {}, {}", a, b, c);
-    
     println!("Tuple examples completed!");
 }

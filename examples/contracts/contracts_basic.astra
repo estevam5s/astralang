@@ -1,91 +1,22 @@
 // ============================================
-// CONTRACTS (INTERFACES) - Exemplos Completos
+// CONTRACTS - Exemplos Simples
 // ============================================
 
-// Definindo contrato (interface)
 contract Printable {
     fn print(&self);
-    fn to_string(&self) -> str;
 }
 
-contract Comparable {
-    fn compare(&self, other: &Self) -> i32;
-}
-
-contract Serializable {
-    fn serialize(&self) -> str;
-}
-
-// Implementando contrato para entity
-entity Point implements Printable, Comparable {
-    x: i32,
-    y: i32,
-    
-    fn new(x: i32, y: i32) -> Self {
-        Point { x: x, y: y }
-    }
-    
-    // Implementando Printable
-    fn print(&self) {
-        println!("Point({}, {})", self.x, self.y);
-    }
-    
-    fn to_string(&self) -> str {
-        "Point"
-    }
-    
-    // Implementando Comparable
-    fn compare(&self, other: &Point) -> i32 {
-        let dist1 = (self.x * self.x + self.y * self.y);
-        let dist2 = (other.x * other.x + other.y * other.y);
-        
-        if dist1 < dist2 { -1 }
-        else if dist1 > dist2 { 1 }
-        else { 0 }
-    }
-}
-
-entity Circle implements Printable, Serializable {
+entity Circle implements Printable {
     raio: f64,
     
-    fn new(raio: f64) -> Self {
-        Circle { raio: raio }
-    }
-    
     fn print(&self) {
-        println!("Circle({})", self.raio);
-    }
-    
-    fn to_string(&self) -> str {
-        "Circle"
-    }
-    
-    fn serialize(&self) -> str {
-        "Circle"
+        println!("Circle");
     }
 }
 
 fn main() {
-    let p1 = Point::new(3, 4);
-    let p2 = Point::new(1, 2);
+    let c = Circle { raio: 5.0 };
+    c.print();
     
-    // Usando contrato Printable
-    println!("Imprimindo ponto:");
-    p1.print();
-    
-    // Usando contrato Comparable
-    let cmp = p1.compare(&p2);
-    if cmp > 0 {
-        println!("p1 é maior que p2");
-    } else if cmp < 0 {
-        println!("p1 é menor que p2");
-    } else {
-        println!("p1 é igual a p2");
-    }
-    
-    // Usando círculo
-    let circulo = Circle::new(5.0);
-    circulo.print();
-    
-    println!("Exemplo de contracts concluído!");
+    println!("Contract examples completed!");
 }

@@ -11,20 +11,6 @@ entry:
   ret void
 }
 
-define i8* @ler_arquivo (
-i8* %nome
-) {
-entry:
-  ret void
-}
-
-define i32 @parse_numero (
-i8* %texto
-) {
-entry:
-  ret void
-}
-
 define void @main (
 ) {
 entry:
