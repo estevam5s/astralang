@@ -1,0 +1,9 @@
+// Teste básico sem structs complexas
+struct Ponto {
+    x: f64,
+    y: f64,
+}
+
+fn main() {
+    println("Struct basica funciona!");
+}

@@ -1,0 +1,12 @@
+// Teste de Enum
+enum Dia {
+    Domingo,
+    Segunda,
+    Terca,
+    Quarta,
+}
+
+fn main() {
+    let hoje = Dia::Quarta;
+    println("Enum funciona!");
+}

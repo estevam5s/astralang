@@ -232,7 +232,18 @@ impl IRGenerator {
                 IRValue::Constant(IRConstant::Int(0))
             }
 
+            ASTNode::Entity(_) => IRValue::Constant(IRConstant::Int(0)),
+
+            ASTNode::Trait(_) => IRValue::Constant(IRConstant::Int(0)),
+
+            ASTNode::Contract(_) => IRValue::Constant(IRConstant::Int(0)),
+
             ASTNode::Enum(_) => IRValue::Constant(IRConstant::Int(0)),
+
+            ASTNode::Impl(_) => {
+                // Skip impl for now - methods are handled separately
+                IRValue::Constant(IRConstant::Int(0))
+            }
 
             ASTNode::Module(module) => {
                 for item in &module.items {
