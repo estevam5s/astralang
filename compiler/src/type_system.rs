@@ -4,7 +4,7 @@
 
 use crate::ast::*;
 use crate::CompileError;
-use std::collections::{HashMap, HashSet, VecDeque};
+use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct TypeVariable(pub usize);
@@ -56,7 +56,7 @@ impl TypeEnvironment {
     }
 
     pub fn new_type_var(&mut self) -> Type {
-        let var = TypeVariable(self.next_var);
+        let var = self.next_var;
         self.next_var += 1;
         Type::TypeVar(var)
     }
@@ -65,7 +65,7 @@ impl TypeEnvironment {
         match t {
             Type::TypeVar(tv) => self
                 .type_vars
-                .get(&tv.0)
+                .get(&tv)
                 .cloned()
                 .unwrap_or_else(|| t.clone()),
             Type::Array(elem, size) => Type::Array(Box::new(self.substitute(elem)), *size),
@@ -95,11 +95,11 @@ impl TypeEnvironment {
 
         match (&t1, &t2) {
             (Type::TypeVar(tv), _) => {
-                self.type_vars.insert(tv.0, t2.clone());
+                self.type_vars.insert(*tv, t2.clone());
                 Ok(())
             }
             (_, Type::TypeVar(tv)) => {
-                self.type_vars.insert(tv.0, t1.clone());
+                self.type_vars.insert(*tv, t1.clone());
                 Ok(())
             }
             (Type::Array(e1, s1), Type::Array(e2, s2)) => {
@@ -189,10 +189,7 @@ impl TypeEnvironment {
 
     pub fn instantiate_generic(&self, name: &str) -> Type {
         if let Some(params) = self.generics.get(name) {
-            let args: Vec<Type> = params
-                .iter()
-                .map(|_| Type::TypeVar(TypeVariable(0)))
-                .collect();
+            let args: Vec<Type> = params.iter().map(|_| Type::TypeVar(0)).collect();
             Type::Generic(name.to_string(), args)
         } else {
             Type::Named(name.to_string())

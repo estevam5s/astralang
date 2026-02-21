@@ -104,6 +104,8 @@ impl std::fmt::Display for Type {
             Type::Enum(name) => write!(f, "enum {}", name),
             Type::SelfType => write!(f, "Self"),
             Type::Contract(name) => write!(f, "contract {}", name),
+            Type::TypeVar(id) => write!(f, "T{}", id),
+            Type::Lifetime(name) => write!(f, "'{}", name),
         }
     }
 }
