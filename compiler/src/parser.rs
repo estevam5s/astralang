@@ -707,6 +707,7 @@ impl Parser {
             let name_token = self.peek().clone();
             let next_token = self.tokens.get(self.current + 1);
             if let Some(next) = next_token {
+                // Simple assignment: x = value
                 if next.type_ == TokenType::Equal {
                     self.advance();
                     self.advance();
@@ -714,6 +715,33 @@ impl Parser {
                     self.consume(TokenType::Semicolon, "Esperado ';'")?;
                     return Ok(ASTNode::Expr(Expr::Assignment(
                         name_token.lexeme,
+                        Box::new(value),
+                    )));
+                }
+                // Compound assignment: x += value, x -= value, etc.
+                let compound_ops = [
+                    TokenType::PlusEqual,
+                    TokenType::MinusEqual,
+                    TokenType::StarEqual,
+                    TokenType::SlashEqual,
+                    TokenType::PercentEqual,
+                ];
+                if compound_ops.contains(&next.type_) {
+                    let op = self.advance().clone();
+                    self.advance();
+                    let value = self.expression()?;
+                    self.consume(TokenType::Semicolon, "Esperado ';'")?;
+                    let binop = match op.type_ {
+                        TokenType::PlusEqual => BinaryOp::Add,
+                        TokenType::MinusEqual => BinaryOp::Sub,
+                        TokenType::StarEqual => BinaryOp::Mul,
+                        TokenType::SlashEqual => BinaryOp::Div,
+                        TokenType::PercentEqual => BinaryOp::Mod,
+                        _ => BinaryOp::Add,
+                    };
+                    return Ok(ASTNode::Expr(Expr::CompoundAssignment(
+                        binop,
+                        Box::new(ASTNode::Expr(Expr::Identifier(name_token.lexeme))),
                         Box::new(value),
                     )));
                 }
@@ -1308,7 +1336,42 @@ impl Parser {
                 // É um tipo, retornar como identifier
             }
 
+            // Check for struct literal: Type { field: value, ... }
+            if self.check(TokenType::LBrace) {
+                self.advance();
+                let mut fields = Vec::new();
+                while !self.check(TokenType::RBrace) && !self.is_at_end() {
+                    let field_name =
+                        self.consume(TokenType::Identifier, "Esperado nome do campo")?;
+                    self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
+                    let value = self.expression()?;
+                    fields.push(FieldInit {
+                        name: field_name.lexeme,
+                        value: Box::new(value),
+                    });
+                    if !self.match_any(&[TokenType::Comma]) {
+                        break;
+                    }
+                }
+                self.consume(TokenType::RBrace, "Esperado '}' após campos")?;
+                return Ok(ASTNode::Expr(Expr::StructLiteral(lexeme, fields)));
+            }
+
             return Ok(ASTNode::Expr(Expr::Identifier(lexeme)));
+        }
+
+        // Array literal: [value1, value2, ...]
+        if self.check(TokenType::LBracket) {
+            self.advance();
+            let mut elements = Vec::new();
+            while !self.check(TokenType::RBracket) && !self.is_at_end() {
+                elements.push(self.expression()?);
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::RBracket, "Esperado ']' após elementos")?;
+            return Ok(ASTNode::Expr(Expr::ArrayLiteral(elements)));
         }
 
         if self.check(TokenType::LParen) {
