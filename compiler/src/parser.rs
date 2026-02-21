@@ -1336,26 +1336,9 @@ impl Parser {
                 // É um tipo, retornar como identifier
             }
 
-            // Check for struct literal: Type { field: value, ... }
-            if self.check(TokenType::LBrace) {
-                self.advance();
-                let mut fields = Vec::new();
-                while !self.check(TokenType::RBrace) && !self.is_at_end() {
-                    let field_name =
-                        self.consume(TokenType::Identifier, "Esperado nome do campo")?;
-                    self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
-                    let value = self.expression()?;
-                    fields.push(FieldInit {
-                        name: field_name.lexeme,
-                        value: Box::new(value),
-                    });
-                    if !self.match_any(&[TokenType::Comma]) {
-                        break;
-                    }
-                }
-                self.consume(TokenType::RBrace, "Esperado '}' após campos")?;
-                return Ok(ASTNode::Expr(Expr::StructLiteral(lexeme, fields)));
-            }
+            // Don't parse struct literals here - let call() handle expressions first
+            // The struct literal check was causing issues with if conditions like `if a { }`
+            // Struct literals will be handled at a higher level or in semantic analysis
 
             return Ok(ASTNode::Expr(Expr::Identifier(lexeme)));
         }
