@@ -85,11 +85,57 @@ impl TypeEnvironment {
         }
     }
 
+    fn are_compatible_numeric(&self, t1: &Type, t2: &Type) -> bool {
+        // All integer types are compatible with each other
+        let int_types = [
+            Type::Int8,
+            Type::Int16,
+            Type::Int32,
+            Type::Int64,
+            Type::Int128,
+            Type::UInt8,
+            Type::UInt16,
+            Type::UInt32,
+            Type::UInt64,
+            Type::UInt128,
+        ];
+
+        // All float types are compatible with each other
+        let float_types = [Type::Float32, Type::Float64];
+
+        // Check if both are integers
+        if int_types.contains(t1) && int_types.contains(t2) {
+            return true;
+        }
+
+        // Check if both are floats
+        if float_types.contains(t1) && float_types.contains(t2) {
+            return true;
+        }
+
+        // Integers and floats are compatible (for numeric operations)
+        let all_numeric: Vec<Type> = int_types
+            .iter()
+            .chain(float_types.iter())
+            .cloned()
+            .collect();
+        if all_numeric.contains(t1) && all_numeric.contains(t2) {
+            return true;
+        }
+
+        false
+    }
+
     pub fn unify(&mut self, t1: &Type, t2: &Type) -> Result<(), String> {
         let t1 = self.substitute(t1);
         let t2 = self.substitute(t2);
 
         if t1 == t2 {
+            return Ok(());
+        }
+
+        // Allow numeric type conversions (widening)
+        if self.are_compatible_numeric(&t1, &t2) {
             return Ok(());
         }
 

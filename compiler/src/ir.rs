@@ -295,8 +295,8 @@ impl IRGenerator {
         }
     }
 
-    fn get_operand_value(&mut self, node: &Box<ASTNode>, block: &mut IRBlock) -> IRValue {
-        if let ASTNode::Expr(e) = node.as_ref() {
+    fn get_operand_value(&mut self, node: &ASTNode, block: &mut IRBlock) -> IRValue {
+        if let ASTNode::Expr(e) = node {
             // Check if it's an identifier that's a local variable
             if let Expr::Identifier(name) = e {
                 if self.allocated_vars.contains_key(name) {
@@ -398,10 +398,9 @@ impl IRGenerator {
                 if let ASTNode::Expr(Expr::Identifier(func_name)) = func.as_ref() {
                     let mut ir_args: Vec<IRValue> = Vec::new();
                     for arg in args {
-                        if let ASTNode::Expr(e) = arg {
-                            let arg_val = self.visit_expr_block(e, block);
-                            ir_args.push(arg_val);
-                        }
+                        // Use get_operand_value to properly handle variables
+                        let arg_val = self.get_operand_value(arg, block);
+                        ir_args.push(arg_val);
                     }
                     let call_val = IRValue::Local("result".to_string());
                     block
