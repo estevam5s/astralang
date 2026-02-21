@@ -239,10 +239,64 @@ impl Parser {
             is_async,
             is_virtual: false,
             generics,
+            is_method: params.iter().any(|p| p.name == "self"),
+            is_static: false,
+            has_self: params.iter().any(|p| p.name == "self"),
+            self_is_ref: params
+                .iter()
+                .any(|p| matches!(p.param_type, Type::Reference(_))),
+            self_is_mut: params.iter().any(|p| p.is_mut),
+            lifetime: None,
+            where_clause: Vec::new(),
         }))
     }
 
     fn parameter(&mut self) -> Result<Param, CompileError> {
+        // Check for self parameter
+        if self.check(TokenType::KwSelf) {
+            self.advance();
+            return Ok(Param {
+                name: "self".to_string(),
+                param_type: Type::SelfType,
+                is_mut: false,
+                has_default: false,
+            });
+        }
+
+        // Check for &self or &mut self
+        if self.check(TokenType::Ampersand) {
+            self.advance();
+            let is_mut = if self.check(TokenType::KwMut) {
+                self.advance();
+                true
+            } else {
+                false
+            };
+
+            if self.check(TokenType::KwSelf) {
+                self.advance();
+                return Ok(Param {
+                    name: "self".to_string(),
+                    param_type: if is_mut {
+                        Type::Reference(Box::new(Type::SelfType))
+                    } else {
+                        Type::SelfType
+                    },
+                    is_mut,
+                    has_default: false,
+                });
+            }
+
+            // Not self, so it's a reference parameter - parse the type
+            let inner = self.type_()?;
+            return Ok(Param {
+                name: "".to_string(), // Will be filled in caller
+                param_type: Type::Reference(Box::new(inner)),
+                is_mut,
+                has_default: false,
+            });
+        }
+
         let is_mut = if self.check(TokenType::KwMut) {
             self.advance();
             true
@@ -251,8 +305,14 @@ impl Parser {
         };
 
         let name_token = self.consume(TokenType::Identifier, "Esperado nome do parâmetro")?;
-        self.consume(TokenType::Colon, "Esperado ':' após nome do parâmetro")?;
-        let param_type = self.type_()?;
+
+        // Handle optional type annotation
+        let param_type = if self.check(TokenType::Colon) {
+            self.advance();
+            self.type_()?
+        } else {
+            Type::Named(name_token.lexeme.clone())
+        };
 
         Ok(Param {
             name: name_token.lexeme,
@@ -325,6 +385,16 @@ impl Parser {
             "str" => Type::Str,
             "String" => Type::String,
             "void" => Type::Void,
+            "Self" | "self" => Type::SelfType,
+            "contract" => {
+                // Parse contract type: contract TraitName
+                if self.check(TokenType::Identifier) {
+                    let contract_name = self.advance().lexeme;
+                    Type::Contract(contract_name)
+                } else {
+                    Type::Named(token.lexeme)
+                }
+            }
             _ => Type::Named(token.lexeme),
         };
 
@@ -1238,31 +1308,104 @@ impl Parser {
                 expr = ASTNode::Expr(Expr::Call(Box::new(expr), args));
             } else if self.check(TokenType::Dot) {
                 self.advance();
-                let method = self.consume(TokenType::Identifier, "Esperado nome do método")?;
 
-                if self.check(TokenType::LParen) {
-                    self.advance();
-                    let mut args = Vec::new();
+                // Check if it's a tuple index (number after dot)
+                if self.check(TokenType::Integer) {
+                    let t = self.advance();
+                    let index: usize = t.lexeme.parse().unwrap_or(0);
+                    expr = ASTNode::Expr(Expr::TupleIndex(Box::new(expr), index));
+                } else {
+                    let method =
+                        self.consume(TokenType::Identifier, "Esperado nome do método ou índice")?;
 
-                    if !self.check(TokenType::RParen) {
-                        loop {
-                            args.push(self.expression()?);
-                            if !self.match_any(&[TokenType::Comma]) {
-                                break;
+                    if self.check(TokenType::LParen) {
+                        self.advance();
+                        let mut args = Vec::new();
+
+                        if !self.check(TokenType::RParen) {
+                            loop {
+                                args.push(self.expression()?);
+                                if !self.match_any(&[TokenType::Comma]) {
+                                    break;
+                                }
                             }
                         }
-                    }
 
-                    self.consume(TokenType::RParen, "Esperado ')' após argumentos")?;
-                    expr = ASTNode::Expr(Expr::MethodCall(Box::new(expr), method.lexeme, args));
-                } else {
-                    expr = ASTNode::Expr(Expr::FieldAccess(Box::new(expr), method.lexeme));
+                        self.consume(TokenType::RParen, "Esperado ')' após argumentos")?;
+                        expr = ASTNode::Expr(Expr::MethodCall(Box::new(expr), method.lexeme, args));
+                    } else {
+                        expr = ASTNode::Expr(Expr::FieldAccess(Box::new(expr), method.lexeme));
+                    }
                 }
             } else if self.check(TokenType::LBracket) {
                 self.advance();
-                let index = self.expression()?;
-                self.consume(TokenType::RBracket, "Esperado ']' após índice")?;
-                expr = ASTNode::Expr(Expr::Index(Box::new(expr), Box::new(index)));
+
+                // Check for slice range [start..end] or [start..=end]
+                if self.check(TokenType::DotDot) || self.check(TokenType::DotDotEqual) {
+                    let inclusive = self.check(TokenType::DotDotEqual);
+                    self.advance();
+
+                    let end = if self.check(TokenType::RBracket) {
+                        None
+                    } else {
+                        Some(self.expression()?)
+                    };
+
+                    self.consume(TokenType::RBracket, "Esperado ']' após range")?;
+
+                    // For now, create a placeholder slice expression
+                    expr = ASTNode::Expr(Expr::Slice(
+                        Box::new(expr),
+                        Box::new(ASTNode::Expr(Literal::Int(0).into())),
+                        end.map(Box::new)
+                            .unwrap_or(Box::new(ASTNode::Expr(Literal::Int(0).into()))),
+                    ));
+                } else {
+                    let index = self.expression()?;
+
+                    // Check if this is a range (slice)
+                    if self.check(TokenType::DotDot) || self.check(TokenType::DotDotEqual) {
+                        self.advance();
+                        let end = if self.check(TokenType::RBracket) {
+                            None
+                        } else {
+                            Some(self.expression()?)
+                        };
+                        self.consume(TokenType::RBracket, "Esperado ']' após slice")?;
+
+                        expr = ASTNode::Expr(Expr::Slice(
+                            Box::new(expr),
+                            Box::new(index),
+                            end.map(Box::new)
+                                .unwrap_or(Box::new(ASTNode::Expr(Literal::Int(0).into()))),
+                        ));
+                    } else {
+                        self.consume(TokenType::RBracket, "Esperado ']' após índice")?;
+                        expr = ASTNode::Expr(Expr::Index(Box::new(expr), Box::new(index)));
+                    }
+                }
+            } else if self.check(TokenType::ColonColon) {
+                // Enum variant: EnumName::VariantName(args)
+                self.advance();
+                let variant_name =
+                    self.consume(TokenType::Identifier, "Esperado nome da variante")?;
+
+                let mut args = Vec::new();
+                if self.check(TokenType::LParen) {
+                    self.advance();
+                    while !self.check(TokenType::RParen) && !self.is_at_end() {
+                        args.push(self.expression()?);
+                        if !self.match_any(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                    self.consume(
+                        TokenType::RParen,
+                        "Esperado ')' após argumentos da variante",
+                    )?;
+                }
+
+                expr = ASTNode::Expr(Expr::EnumVariant(lexeme, variant_name.lexeme, args));
             } else {
                 break;
             }
@@ -1402,12 +1545,38 @@ impl Parser {
 
         if self.check(TokenType::LParen) {
             self.advance();
-            let expr = self.expression()?;
-            self.consume(TokenType::RParen, "Esperado ')' após expressão")?;
-            return Ok(ASTNode::Expr(Expr::TypeAnnotation(
-                Box::new(expr),
-                Type::Void,
-            )));
+
+            // Check if it's a tuple or single expression with parens
+            if self.check(TokenType::RParen) {
+                // Empty tuple
+                self.consume(TokenType::RParen, "Esperado ')' após expressão")?;
+                return Ok(ASTNode::Expr(Expr::Tuple(Vec::new())));
+            }
+
+            let first_expr = self.expression()?;
+
+            if self.check(TokenType::Comma) {
+                // It's a tuple!
+                let mut elements = vec![first_expr];
+                self.advance(); // consume comma
+
+                while !self.check(TokenType::RParen) && !self.is_at_end() {
+                    elements.push(self.expression()?);
+                    if !self.match_any(&[TokenType::Comma]) {
+                        break;
+                    }
+                }
+
+                self.consume(TokenType::RParen, "Esperado ')' após elementos da tupla")?;
+                return Ok(ASTNode::Expr(Expr::Tuple(elements)));
+            } else {
+                // Single expression in parentheses (type annotation)
+                self.consume(TokenType::RParen, "Esperado ')' após expressão")?;
+                return Ok(ASTNode::Expr(Expr::TypeAnnotation(
+                    Box::new(first_expr),
+                    Type::Void,
+                )));
+            }
         }
 
         if self.check(TokenType::Pipe) {

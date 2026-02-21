@@ -143,6 +143,27 @@ pub enum UnaryOp {
     Not,
     Ref,
     Deref,
+    MutRef,
+}
+
+/// Lifetime
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lifetime {
+    pub name: String,
+    pub is_static: bool,
+}
+
+/// Bounds para generics
+#[derive(Debug, Clone, PartialEq)]
+pub enum TypeBound {
+    Sized,
+    Send,
+    Sync,
+    Clone,
+    Copy,
+    Default,
+    Into(Type),
+    Implements(String),
 }
 
 /// Nó da AST
@@ -185,6 +206,8 @@ pub struct ModuleDecl {
     pub name: String,
     pub items: Vec<ASTNode>,
     pub vis: Visibility,
+    pub submodules: Vec<ModuleDecl>,
+    pub exports: Vec<String>,
 }
 
 /// Declaração de função
@@ -198,6 +221,13 @@ pub struct FunctionDecl {
     pub is_async: bool,
     pub is_virtual: bool,
     pub generics: Vec<GenericParam>,
+    pub is_method: bool,
+    pub is_static: bool,
+    pub has_self: bool,
+    pub self_is_ref: bool,
+    pub self_is_mut: bool,
+    pub lifetime: Option<Lifetime>,
+    pub where_clause: Vec<(Type, Vec<TypeBound>)>,
 }
 
 /// Parâmetro de função
@@ -242,6 +272,8 @@ pub struct ContractDecl {
     pub name: String,
     pub methods: Vec<FunctionDecl>,
     pub generic_bounds: Vec<Type>,
+    pub parent_contracts: Vec<String>,
+    pub default_implementations: Vec<FunctionDecl>,
 }
 
 /// Declaração de struct
@@ -267,6 +299,8 @@ pub struct EnumDecl {
 pub struct EnumVariant {
     pub name: String,
     pub data: Vec<Type>,
+    pub named_fields: Vec<FieldDecl>,
+    pub discriminant: Option<i64>,
 }
 
 /// Declaração de trait
@@ -282,6 +316,65 @@ pub struct ImplDecl {
     pub target_type: Type,
     pub contracts: Vec<String>,
     pub methods: Vec<FunctionDecl>,
+}
+
+/// Thread declaration
+#[derive(Debug, Clone)]
+pub struct ThreadDecl {
+    pub name: Option<String>,
+    pub body: Block,
+}
+
+/// Channel declaration
+#[derive(Debug, Clone)]
+pub struct ChannelDecl {
+    pub element_type: Type,
+    pub capacity: Option<usize>,
+}
+
+/// Mutex declaration
+#[derive(Debug, Clone)]
+pub struct MutexDecl {
+    pub data_type: Type,
+}
+
+///Declaração de módulo
+#[derive(Debug, Clone)]
+pub struct ModuleDecl {
+    pub name: String,
+    pub items: Vec<ASTNode>,
+    pub vis: Visibility,
+    pub submodules: Vec<ModuleDecl>,
+    pub exports: Vec<String>,
+}
+
+/// Padrão para pattern matching
+#[derive(Debug, Clone)]
+pub enum Pattern {
+    Wildcard,
+    Identifier(String, bool),
+    Or(Vec<Pattern>),
+    Enum(String, Vec<Pattern>),
+    Tuple(Vec<Pattern>),
+    Range(ASTNode, ASTNode),
+    Literal(Literal),
+    Guard(Box<Pattern>, Box<ASTNode>),
+}
+
+///Cláusula de catch para tratamento de erros
+#[derive(Debug, Clone)]
+pub struct CatchClause {
+    pub var_name: String,
+    pub var_type: Type,
+    pub body: Block,
+}
+
+///Expressão de tentativa de erro
+#[derive(Debug, Clone)]
+pub struct TryExpr {
+    pub body: Block,
+    pub catches: Vec<CatchClause>,
+    pub finally_body: Option<Block>,
 }
 
 /// Declaração de use/import
@@ -396,6 +489,15 @@ pub enum Expr {
     StructLiteral(String, Vec<FieldInit>),
     ArrayLiteral(Vec<ASTNode>),
     CompoundAssignment(BinaryOp, Box<ASTNode>, Box<ASTNode>),
+    Tuple(Vec<ASTNode>),
+    TupleIndex(Box<ASTNode>, usize),
+    EnumVariant(String, String, Vec<ASTNode>),
+    Slice(Box<ASTNode>, Box<ASTNode>, Box<ASTNode>),
+    Range(Option<Box<ASTNode>>, Option<Box<ASTNode>>, bool),
+    Try(Box<ASTNode>, String, Block),
+    Throw(Box<ASTNode>),
+    Borrow(Box<ASTNode>, bool),
+    Move(Box<ASTNode>),
 }
 
 /// Inicialização de campo de struct
