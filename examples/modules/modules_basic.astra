@@ -1,0 +1,90 @@
+// ============================================
+// MÓDULOS - Exemplos Completos
+// ============================================
+
+// Definindo um módulo matemático
+module Math {
+    fn fibonacci(n: i32) -> i32 {
+        if n <= 1 {
+            return n;
+        }
+        return fibonacci(n - 1) + fibonacci(n - 2);
+    }
+    
+    fn fatorial(n: i32) -> i32 {
+        if n <= 1 {
+            return 1;
+        }
+        return n * fatorial(n - 1);
+    }
+    
+    fn potencia(base: i32, expoente: i32) -> i32 {
+        if expoente == 0 {
+            return 1;
+        }
+        return base * potencia(base, expoente - 1);
+    }
+}
+
+// Definindo um módulo de utilitários
+module Utils {
+    fn inverter_string(s: str) -> str {
+        // Simplified implementation
+        s
+    }
+    
+    fn eh_par(n: i32) -> bool {
+        n % 2 == 0
+    }
+    
+    fn maximo(a: i32, b: i32) -> i32 {
+        if a > b { a } else { b }
+    }
+    
+    fn minimo(a: i32, b: i32) -> i32 {
+        if a < b { a } else { b }
+    }
+}
+
+// Módulo aninhado
+module Geometria {
+    module Circulos {
+        fn area_circulo(raio: f64) -> f64 {
+            3.14159 * raio * raio
+        }
+        
+        fn perimetro_circulo(raio: f64) -> f64 {
+            2.0 * 3.14159 * raio
+        }
+    }
+    
+    module Retangulos {
+        fn area_retangulo(largura: f64, altura: f64) -> f64 {
+            largura * altura
+        }
+        
+        fn perimetro_retangulo(largura: f64, altura: f64) -> f64 {
+            2.0 * (largura + altura)
+        }
+    }
+}
+
+fn main() {
+    // Usando funções do módulo Math
+    println!("Fibonacci(10): {}", Math::fibonacci(10));
+    println!("Fatorial(5): {}", Math::fatorial(5));
+    println!("Potência 2^8: {}", Math::potencia(2, 8));
+    
+    // Usando funções do módulo Utils
+    println!("Utils::eh_par(4): {}", Utils::eh_par(4));
+    println!("Utils::eh_par(5): {}", Utils::eh_par(5));
+    println!("Utils::maximo(10, 20): {}", Utils::maximo(10, 20));
+    println!("Utils::minimo(10, 20): {}", Utils::minimo(10, 20));
+    
+    // Usando módulos aninhados
+    println!("Área do círculo (raio=5): {}", Geometria::Circulos::area_circulo(5.0));
+    println!("Perímetro do círculo (raio=5): {}", Geometria::Circulos::perimetro_circulo(5.0));
+    println!("Área do retângulo (4x6): {}", Geometria::Retangulos::area_retangulo(4.0, 6.0));
+    
+    println!("Exemplo de módulos concluído!");
+}

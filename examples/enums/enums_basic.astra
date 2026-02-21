@@ -1,8 +1,7 @@
 // ============================================
-// ENUMS - Exemplos Completos
+// ENUMS - Exemplos Simples
 // ============================================
 
-// Enum simples
 enum Direction {
     North,
     South,
@@ -10,64 +9,20 @@ enum Direction {
     West,
 }
 
-// Enum com dados
-enum Result<T, E> {
-    Ok(T),
-    Err(E),
-}
-
-// Enum com múltiplos tipos
-enum Shape {
-    Circle(f64),
-    Rectangle(f64, f64),
-    Triangle(f64, f64, f64),
-}
-
-// Enum com tipos nomeados
-enum Error {
-    NotFound { message: str },
-    InvalidInput { code: i32, reason: str },
-    NetworkError(i32),
+enum Result {
+    Ok(i32),
+    Err(str),
 }
 
 fn main() {
-    // Usando enum simples
     let dir = Direction::North;
     
-    match dir {
-        Direction::North => println!("Norte"),
-        Direction::South => println!("Sul"),
-        Direction::East => println!("Leste"),
-        Direction::West => println!("Oeste"),
+    if dir == Direction::North {
+        println!("Norte");
     }
 
-    // Usando enum com dados
-    let success: Result<i32, str> = Result::Ok(42);
-    let failure: Result<i32, str> = Result::Err("Erro occurred");
-    
-    match success {
-        Result::Ok(value) => println!("Sucesso: {}", value),
-        Result::Err(msg) => println!("Erro: {}", msg),
-    }
+    let success = Result::Ok(42);
+    let failure = Result::Err("error");
 
-    // Usando enum com diferentes formatos
-    let circle = Shape::Circle(3.14);
-    let rect = Shape::Rectangle(10.0, 5.0);
-    
-    match circle {
-        Shape::Circle(radius) => println!("Círculo com raio: {}", radius),
-        Shape::Rectangle(w, h) => println!("Retângulo: {} x {}", w, h),
-        Shape::Triangle(a, b, c) => println!("Triângulo: {}, {}, {}", a, b, c),
-    }
-
-    // Enum com erro
-    let err = Error::NotFound { message: "Arquivo não encontrado" };
-    
-    match err {
-        Error::NotFound { message } => println!("Não encontrado: {}", message),
-        Error::InvalidInput { code, reason } => println!("Entrada inválida: {} - {}", code, reason),
-        Error::NetworkError(code) => println!("Erro de rede: {}", code),
-    }
-
-    println!("Enum examples concluídos!");
+    println!("Enum examples completed!");
 }
