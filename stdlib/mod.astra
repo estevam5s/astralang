@@ -1,0 +1,46 @@
+// ============================================
+// Stdlib Complete - Módulo principal
+// ============================================
+
+// Re-export todos os módulos públicos
+
+// Módulo core - funções básicas e tipos primitivos
+mod core;
+
+// Módulo string - manipulação de strings
+mod string;
+
+// Módulo vec - vetores dinâmicos
+mod vec;
+
+// Módulo option - Option e Result
+mod option;
+
+// Módulo collections - HashMap, HashSet, etc
+mod collections;
+
+// ===== IMPORTS PADRÃO =====
+
+// Tipos úteis disponíveis globalmente
+// Estes são automaticamente disponíveis em todos os arquivos
+
+/*
+用法示例:
+
+// Usar tipos da stdlib
+let my_string = String::from("Hello");
+let my_vec: Vec<i32> = Vec::new();
+let my_map: HashMap<string, i32> = HashMap::new();
+
+// Usar Option
+let maybe_value: Option<i32> = Option::Some(42);
+let value = maybe_value.unwrap_or(0);
+
+// Usar Result
+let result: Result<i32, string> = Result::Ok(42);
+match result {
+    Result::Ok(v) => println("Value: {}", v),
+    Result::Err(e) => println("Error: {}", e),
+}
+
+*/

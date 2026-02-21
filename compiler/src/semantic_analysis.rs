@@ -241,22 +241,8 @@ impl SemanticAnalyzer {
     fn validate_node(&mut self, node: &ASTNode) -> Result<(), CompileError> {
         match node {
             ASTNode::Program(decls) => {
-                let mut has_main = false;
                 for decl in decls {
-                    if let ASTNode::Function(f) = decl {
-                        if f.name == "main" {
-                            has_main = true;
-                        }
-                    }
                     self.validate_node(decl)?;
-                }
-                if !has_main {
-                    self.errors.push(CompileError {
-                        message: "Função 'main' não encontrada".to_string(),
-                        line: 0,
-                        column: 0,
-                        filename: String::new(),
-                    });
                 }
             }
             ASTNode::Function(func) => {

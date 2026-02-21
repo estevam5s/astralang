@@ -12,6 +12,9 @@ pub mod parser;
 pub mod semantic_analysis;
 pub mod type_system;
 
+#[cfg(feature = "llvm")]
+pub mod llvm_codegen;
+
 use std::path::Path;
 
 /// Resultado da compilação

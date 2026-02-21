@@ -1,0 +1,219 @@
+// ============================================
+// Stdlib Option - Tratamento de valores opcionais
+// ============================================
+
+// ===== TIPO OPTION =====
+
+enum Option<T> {
+    Some(T),
+    None,
+}
+
+impl<T> Option<T> {
+    // Retorna true se contém valor
+    fn is_some(self: &Option<T>) -> bool {
+        match self {
+            Option::Some(_) => true,
+            Option::None => false,
+        }
+    }
+    
+    // Retorna true se não contém valor
+    fn is_none(self: &Option<T>) -> bool {
+        match self {
+            Option::Some(_) => false,
+            Option::None => true,
+        }
+    }
+    
+    // Obtém o valor ou panica
+    fn unwrap(self: Option<T>) -> T {
+        match self {
+            Option::Some(v) => v,
+            Option::None => panic("Called unwrap on None"),
+        }
+    }
+    
+    // Obtém o valor ou retorna padrão
+    fn unwrap_or(self: &Option<T>, default: T) -> T {
+        match self {
+            Option::Some(v) => v,
+            Option::None => default,
+        }
+    }
+    
+    // Obtém o valor ou computa
+    fn unwrap_or_else<F>(self: &Option<T>, f: F) -> T
+    where F: Fn() -> T {
+        match self {
+            Option::Some(v) => v,
+            Option::None => f(),
+        }
+    }
+    
+    // Mapeia o valor
+    fn map<U, F>(self: &Option<T>, f: F) -> Option<U>
+    where F: Fn(&T) -> U {
+        match self {
+            Option::Some(v) => Option::Some(f(v)),
+            Option::None => Option::None,
+        }
+    }
+    
+    // Mapeia e achata
+    fn flat_map<U, F>(self: &Option<T>, f: F) -> Option<U>
+    where F: Fn(&T) -> Option<U> {
+        match self {
+            Option::Some(v) => f(v),
+            Option::None => Option::None,
+        }
+    }
+    
+    // Filtra valores
+    fn filter<F>(self: &Option<T>, f: F) -> Option<T>
+    where F: Fn(&T) -> bool {
+        match self {
+            Option::Some(v) if f(v) => Option::Some(v),
+            _ => Option::None,
+        }
+    }
+    
+    // Converte para Result
+    fn ok_or<E>(self: &Option<T>, err: E) -> Result<T, E> {
+        match self {
+            Option::Some(v) => Result::Ok(v),
+            Option::None => Result::Err(err),
+        }
+    }
+    
+    // Obtém referência
+    fn as_ref(self: &Option<T>) -> Option<&T> {
+        match self {
+            Option::Some(v) => Option::Some(v),
+            Option::None => Option::None,
+        }
+    }
+    
+    // Obtém referência mutável
+    fn as_mut(self: &mut Option<T>) -> Option<&mut T> {
+        match self {
+            Option::Some(v) => Option::Some(v),
+            Option::None => Option::None,
+        }
+    }
+}
+
+// ===== TIPO RESULT =====
+
+enum Result<T, E> {
+    Ok(T),
+    Err(E),
+}
+
+impl<T, E> Result<T, E> {
+    // Retorna true se é Ok
+    fn is_ok(self: &Result<T, E>) -> bool {
+        match self {
+            Result::Ok(_) => true,
+            Result::Err(_) => false,
+        }
+    }
+    
+    // Retorna true se é Err
+    fn is_err(self: &Result<T, E>) -> bool {
+        match self {
+            Result::Ok(_) => false,
+            Result::Err(_) => true,
+        }
+    }
+    
+    // Obtém o valor ou panica
+    fn unwrap(self: Result<T, E>) -> T {
+        match self {
+            Result::Ok(v) => v,
+            Result::Err(e) => panic("Called unwrap on Err"),
+        }
+    }
+    
+    // Obtém o erro ou panica
+    fn unwrap_err(self: Result<T, E>) -> E {
+        match self {
+            Result::Ok(_) => panic("Called unwrap_err on Ok"),
+            Result::Err(e) => e,
+        }
+    }
+    
+    // Obtém o valor ou retorna padrão
+    fn unwrap_or(self: &Result<T, E>, default: T) -> T {
+        match self {
+            Result::Ok(v) => v,
+            Result::Err(_) => default,
+        }
+    }
+    
+    // Obtém o erro ou retorna padrão
+    fn unwrap_err_or(self: &Result<T, E>, default: E) -> E {
+        match self {
+            Result::Ok(_) => default,
+            Result::Err(e) => e,
+        }
+    }
+    
+    // Mapeia o valor Ok
+    fn map<U, F>(self: &Result<T, E>, f: F) -> Result<U, E>
+    where F: Fn(&T) -> U {
+        match self {
+            Result::Ok(v) => Result::Ok(f(v)),
+            Result::Err(e) => Result::Err(e),
+        }
+    }
+    
+    // Mapeia o erro
+    fn map_err<F, O>(self: &Result<T, E>, f: F) -> Result<T, O>
+    where F: Fn(&E) -> O {
+        match self {
+            Result::Ok(v) => Result::Ok(v),
+            Result::Err(e) => Result::Err(f(e)),
+        }
+    }
+    
+    // Converte de Option
+    fn ok(self: &Result<T, E>) -> Option<T> {
+        match self {
+            Result::Ok(v) => Option::Some(v),
+            Result::Err(_) => Option::None,
+        }
+    }
+    
+    // Converte para erro
+    fn err(self: &Result<T, E>) -> Option<E> {
+        match self {
+            Result::Ok(_) => Option::None,
+            Result::Err(e) => Option::Some(e),
+        }
+    }
+    
+    // And então
+    fn and<U>(self: &Result<T, E>, res: Result<U, E>) -> Result<U, E> {
+        match self {
+            Result::Ok(_) => res,
+            Result::Err(e) => Result::Err(e),
+        }
+    }
+    
+    // Or então
+    fn or<F>(self: &Result<T, E>, res: Result<T, F>) -> Result<T, F> {
+        match self {
+            Result::Ok(v) => Result::Ok(v),
+            Result::Err(_) => res,
+        }
+    }
+    
+    // Obtém referência
+    fn as_ref(self: &Result<T, E>) -> Result<&T, &E> {
+        match self {
+            Result::Ok(v) => Result::Ok(v),
+            Result::Err(e) => Result::Err(e),
+        }
+    }
+}

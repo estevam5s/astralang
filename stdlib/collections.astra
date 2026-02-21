@@ -1,0 +1,261 @@
+// ============================================
+// Stdlib Collections - HashMap, HashSet, etc
+// ============================================
+
+// ===== TIPO HASHMAP =====
+
+entity HashMap<K, V> {
+    buckets: *Vec<(K, V)>,
+    length: usize,
+    capacity: usize,
+    load_factor: f64,
+}
+
+impl<K, V> HashMap<K, V> {
+    // Construtor vazio
+    fn new() -> HashMap<K, V> {
+        HashMap {
+            buckets: null,
+            length: 0,
+            capacity: 16,
+            load_factor: 0.75,
+        }
+    }
+    
+    // Construtor com capacidade
+    fn with_capacity(capacity: usize) -> HashMap<K, V> {
+        let hm = HashMap {
+            buckets: null,
+            length: 0,
+            capacity: capacity,
+            load_factor: 0.75,
+        };
+        hm
+    }
+    
+    // Retorna o número de elementos
+    fn len(self: &HashMap<K, V>) -> usize {
+        self.length
+    }
+    
+    // Verifica se está vazio
+    fn is_empty(self: &HashMap<K, V>) -> bool {
+        self.length == 0
+    }
+    
+    // Obtém valor por chave
+    fn get(self: &HashMap<K, V>, key: &K) -> Option<&V> {
+        if self.buckets == null {
+            return Option::None;
+        }
+        
+        let index = self.hash(key) % self.capacity;
+        let bucket = unsafe { &*self.buckets.add(index) };
+        
+        let i = 0;
+        while i < bucket.len() {
+            let (k, v) = bucket.get(i);
+            if *k == *key {
+                return Option::Some(v);
+            }
+            i += 1;
+        }
+        
+        Option::None
+    }
+    
+    // Insere valor
+    fn insert(self: &mut HashMap<K, V>, key: K, value: V) -> Option<V> {
+        // Verifica carga
+        if self.length as f64 / self.capacity as f64 > self.load_factor {
+            self.resize();
+        }
+        
+        // Cria buckets se necessário
+        if self.buckets == null {
+            self.buckets = alloc(self.capacity * size_of::<Vec<(K, V)>>()) as *Vec<(K, V)>;
+            let i = 0;
+            while i < self.capacity {
+                unsafe {
+                    *self.buckets.add(i) = Vec::new();
+                }
+                i += 1;
+            }
+        }
+        
+        let index = self.hash(&key) % self.capacity;
+        let bucket = unsafe { &mut *self.buckets.add(index) };
+        
+        // Procura chave existente
+        let i = 0;
+        while i < bucket.len() {
+            let (k, v) = bucket.get(i);
+            if *k == key {
+                let old_value = *v;
+                bucket.set(i, (key, value));
+                return Option::Some(old_value);
+            }
+            i += 1;
+        }
+        
+        // Adiciona novo par
+        bucket.push((key, value));
+        self.length += 1;
+        Option::None
+    }
+    
+    // Remove chave
+    fn remove(self: &mut HashMap<K, V>, key: &K) -> Option<V> {
+        if self.buckets == null {
+            return Option::None;
+        }
+        
+        let index = self.hash(key) % self.capacity;
+        let bucket = unsafe { &mut *self.buckets.add(index) };
+        
+        let i = 0;
+        while i < bucket.len() {
+            let (k, v) = bucket.get(i);
+            if *k == *key {
+                let result = bucket.remove(i);
+                self.length -= 1;
+                return Option::Some(result.1);
+            }
+            i += 1;
+        }
+        
+        Option::None
+    }
+    
+    // Verifica se contém chave
+    fn contains_key(self: &HashMap<K, V>, key: &K) -> bool {
+        self.get(key).is_some()
+    }
+    
+    // Limpa o mapa
+    fn clear(self: &mut HashMap<K, V>) {
+        if self.buckets != null {
+            let i = 0;
+            while i < self.capacity {
+                unsafe {
+                    (*self.buckets.add(i)).clear();
+                }
+                i += 1;
+            }
+        }
+        self.length = 0;
+    }
+    
+    // Faz resize
+    fn resize(self: &mut HashMap<K, V>) {
+        let old_capacity = self.capacity;
+        let old_buckets = self.buckets;
+        
+        self.capacity *= 2;
+        self.buckets = null;
+        self.length = 0;
+        
+        // Re-insere elementos
+        if old_buckets != null {
+            let i = 0;
+            while i < old_capacity {
+                let bucket = unsafe { &*old_buckets.add(i) };
+                let j = 0;
+                while j < bucket.len() {
+                    let (k, v) = bucket.get(j);
+                    self.insert(*k, *v);
+                    j += 1;
+                }
+                i += 1;
+            }
+        }
+    }
+    
+    // Função hash
+    fn hash<K>(key: &K) -> usize {
+        // Hash simples - em implementação real seria mais sofisticado
+        let ptr = key as *const K as usize;
+        ptr
+    }
+    
+    // Iterador de chaves
+    fn keys(self: &HashMap<K, V>) -> Keys<K, V> {
+        Keys {
+            map: self,
+            bucket_idx: 0,
+            item_idx: 0,
+        }
+    }
+    
+    // Iterador de valores
+    fn values(self: &HashMap<K, V>) -> Values<K, V> {
+        Values {
+            map: self,
+            bucket_idx: 0,
+            item_idx: 0,
+        }
+    }
+}
+
+// ===== HASHMAP ITERATORS =====
+
+struct Keys<K, V> {
+    map: &HashMap<K, V>,
+    bucket_idx: usize,
+    item_idx: usize,
+}
+
+impl<K, V> Keys<K, V> {
+    fn next(self: &mut Keys<K, V>) -> Option<&K> {
+        // Implementação simplificada
+        Option::None
+    }
+}
+
+struct Values<K, V> {
+    map: &HashMap<K, V>,
+    bucket_idx: usize,
+    item_idx: usize,
+}
+
+impl<K, V> Values<K, V> {
+    fn next(self: &mut Values<K, V>) -> Option<&V> {
+        // Implementação simplificada
+        Option::None
+    }
+}
+
+// ===== HASHSET =====
+
+type HashSet<T> = HashMap<T, ()>;
+
+impl<T> HashSet<T> {
+    fn new() -> HashSet<T> {
+        HashMap::new()
+    }
+    
+    fn insert(self: &mut HashSet<T>, value: T) -> bool {
+        match self.insert(value, ()) {
+            Option::Some(_) => false,
+            Option::None => true,
+        }
+    }
+    
+    fn contains(self: &HashSet<T>, value: &T) -> bool {
+        self.contains_key(value)
+    }
+    
+    fn remove(self: &mut HashSet<T>, value: &T) -> bool {
+        match self.remove(value) {
+            Option::Some(_) => true,
+            Option::None => false,
+        }
+    }
+}
+
+// ===== FUNÇÕES AUXILIARES =====
+
+fn hash<K>(key: &K) -> usize {
+    let ptr = key as *const K as usize;
+    ptr
+}

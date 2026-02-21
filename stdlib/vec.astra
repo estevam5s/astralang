@@ -1,0 +1,325 @@
+// ============================================
+// Stdlib Vec - Vetores dinâmicos
+// ============================================
+
+// ===== TIPO VEC =====
+
+// Vetor dinâmico
+entity Vec<T> {
+    data: *T,
+    length: usize,
+    capacity: usize,
+}
+
+impl<T> Vec<T> {
+    // Construtor vazio
+    fn new() -> Vec<T> {
+        Vec {
+            data: null,
+            length: 0,
+            capacity: 0,
+        }
+    }
+    
+    // Construtor com capacidade inicial
+    fn with_capacity(cap: usize) -> Vec<T> {
+        let v = Vec {
+            data: alloc(cap * size_of::<T>()) as *T,
+            length: 0,
+            capacity: cap,
+        };
+        v
+    }
+    
+    // Retorna o tamanho
+    fn len(self: &Vec<T>) -> usize {
+        self.length
+    }
+    
+    // Verifica se está vazio
+    fn is_empty(self: &Vec<T>) -> bool {
+        self.length == 0
+    }
+    
+    // Retorna a capacidade
+    fn capacity(self: &Vec<T>) -> usize {
+        self.capacity
+    }
+    
+    // Obtém elemento em índice
+    fn get(self: &Vec<T>, index: usize) -> &T {
+        if index >= self.length {
+            panic("Index out of bounds");
+        }
+        unsafe {
+            &*self.data.add(index)
+        }
+    }
+    
+    // Obtém elemento em índice (versão mutável)
+    fn get_mut(self: &mut Vec<T>, index: usize) -> &mut T {
+        if index >= self.length {
+            panic("Index out of bounds");
+        }
+        unsafe {
+            &mut *self.data.add(index)
+        }
+    }
+    
+    // Define elemento em índice
+    fn set(self: &mut Vec<T>, index: usize, value: T) {
+        if index >= self.length {
+            panic("Index out of bounds");
+        }
+        unsafe {
+            *self.data.add(index) = value;
+        }
+    }
+    
+    // Adiciona elemento ao final
+    fn push(self: &mut Vec<T>, value: T) {
+        if self.length >= self.capacity {
+            let new_cap = if self.capacity == 0 { 4 } else { self.capacity * 2 };
+            self.reserve(new_cap);
+        }
+        unsafe {
+            *self.data.add(self.length) = value;
+            self.length += 1;
+        }
+    }
+    
+    // Remove e retorna último elemento
+    fn pop(self: &mut Vec<T>) -> T {
+        if self.length == 0 {
+            panic("Cannot pop from empty vector");
+        }
+        self.length -= 1;
+        unsafe {
+            *self.data.add(self.length)
+        }
+    }
+    
+    // Insere elemento em posição
+    fn insert(self: &mut Vec<T>, index: usize, value: T) {
+        if index > self.length {
+            panic("Index out of bounds");
+        }
+        if self.length >= self.capacity {
+            let new_cap = if self.capacity == 0 { 4 } else { self.capacity * 2 };
+            self.reserve(new_cap);
+        }
+        
+        // Move elementos para a direita
+        let i = self.length;
+        while i > index {
+            unsafe {
+                *self.data.add(i) = *self.data.add(i - 1);
+            }
+            i -= 1;
+        }
+        
+        unsafe {
+            *self.data.add(index) = value;
+            self.length += 1;
+        }
+    }
+    
+    // Remove elemento em posição
+    fn remove(self: &mut Vec<T>, index: usize) -> T {
+        if index >= self.length {
+            panic("Index out of bounds");
+        }
+        
+        let result = unsafe { *self.data.add(index) };
+        
+        // Move elementos para a esquerda
+        let i = index;
+        while i < self.length - 1 {
+            unsafe {
+                *self.data.add(i) = *self.data.add(i + 1);
+            }
+            i += 1;
+        }
+        
+        self.length -= 1;
+        result
+    }
+    
+    // Limpa o vetor
+    fn clear(self: &mut Vec<T>) {
+        self.length = 0;
+    }
+    
+    // Reserva capacidade
+    fn reserve(self: &mut Vec<T>, additional: usize) {
+        let needed = self.length + additional;
+        if needed > self.capacity {
+            let new_cap = needed * 2;
+            let new_data = alloc(new_cap * size_of::<T>()) as *T;
+            
+            // Copia dados antigos
+            let i = 0;
+            while i < self.length {
+                unsafe {
+                    *new_data.add(i) = *self.data.add(i);
+                }
+                i += 1;
+            }
+            
+            if self.data != null {
+                free(self.data as *u8);
+            }
+            
+            self.data = new_data;
+            self.capacity = new_cap;
+        }
+    }
+    
+    // Shrink to fit
+    fn shrink_to_fit(self: &mut Vec<T>) {
+        if self.length == 0 {
+            if self.data != null {
+                free(self.data as *u8);
+            }
+            self.data = null;
+            self.capacity = 0;
+        } else if self.length < self.capacity {
+            let new_data = alloc(self.length * size_of::<T>()) as *T;
+            
+            let i = 0;
+            while i < self.length {
+                unsafe {
+                    *new_data.add(i) = *self.data.add(i);
+                }
+                i += 1;
+            }
+            
+            free(self.data as *u8);
+            self.data = new_data;
+            self.capacity = self.length;
+        }
+    }
+    
+    // First element
+    fn first(self: &Vec<T>) -> &T {
+        if self.length == 0 {
+            panic("Vector is empty");
+        }
+        self.get(0)
+    }
+    
+    // Last element
+    fn last(self: &Vec<T>) -> &T {
+        if self.length == 0 {
+            panic("Vector is empty");
+        }
+        self.get(self.length - 1)
+    }
+    
+    // Contains
+    fn contains(self: &Vec<T>, value: &T) -> bool {
+        let i = 0;
+        while i < self.length {
+            if *self.get(i) == *value {
+                return true;
+            }
+            i += 1;
+        }
+        false
+    }
+    
+    // Binary search (requer Comparable)
+    fn binary_search(self: &Vec<T>, target: &T) -> usize {
+        // implementação básica
+        let i = 0;
+        while i < self.length {
+            if *self.get(i) == *target {
+                return i;
+            }
+            i += 1;
+        }
+        self.length
+    }
+    
+    // Sort (requer Comparable)
+    fn sort(self: &mut Vec<T>) {
+        // bubble sort simplificado
+        let i = 0;
+        while i < self.length {
+            let j = 0;
+            while j < self.length - i - 1 {
+                if *self.get(j) > *self.get(j + 1) {
+                    let temp = *self.get(j);
+                    self.set(j, *self.get(j + 1));
+                    self.set(j + 1, temp);
+                }
+                j += 1;
+            }
+            i += 1;
+        }
+    }
+    
+    // Reverse
+    fn reverse(self: &mut Vec<T>) {
+        let i = 0;
+        let j = self.length - 1;
+        while i < j {
+            let temp = *self.get(i);
+            self.set(i, *self.get(j));
+            self.set(j, temp);
+            i += 1;
+            j -= 1;
+        }
+    }
+    
+    // Iterator - begin
+    fn iter(self: &Vec<T>) -> VecIterator<T> {
+        VecIterator {
+            vec: self,
+            index: 0,
+        }
+    }
+}
+
+// ===== VEC ITERATOR =====
+
+struct VecIterator<T> {
+    vec: &Vec<T>,
+    index: usize,
+}
+
+impl<T> VecIterator<T> {
+    fn next(self: &mut VecIterator<T>) -> Option<&T> {
+        if self.index < self.vec.length {
+            let result = self.vec.get(self.index);
+            self.index += 1;
+            Some(result)
+        } else {
+            None
+        }
+    }
+}
+
+// ===== FUNÇÕES AUXILIARES =====
+
+// Cria vetor com elementos
+fn vec<T>(elements: &[T]) -> Vec<T> {
+    let v = Vec::new();
+    let i = 0;
+    while i < elements.len {
+        v.push(elements[i]);
+        i += 1;
+    }
+    v
+}
+
+// Repetição de valor
+fn vec_repeat<T>(value: T, count: usize) -> Vec<T> {
+    let v = Vec::with_capacity(count);
+    let i = 0;
+    while i < count {
+        v.push(value);
+        i += 1;
+    }
+    v
+}
