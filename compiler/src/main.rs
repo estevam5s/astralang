@@ -182,9 +182,16 @@ fn compilar_llvm_ir(ir_path: &Path, _lib: bool, _shared: bool) {
 
     println!("Tentando compilar IR para executável...");
 
-    // Try to compile with clang directly
+    // Detect system architecture and set appropriate target
+    let target = if cfg!(target_arch = "aarch64") {
+        "arm64-apple-darwin"
+    } else {
+        "x86_64-apple-darwin"
+    };
+
+    // Compile with clang directly
     let compile_result = std::process::Command::new("clang")
-        .args(["-x", "ir", "-o"])
+        .args(["-x", "ir", "-target", target, "-o"])
         .arg(&output_exe)
         .arg(ir_path)
         .output();
