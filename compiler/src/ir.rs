@@ -262,10 +262,11 @@ impl IRGenerator {
                 // Register the variable
                 self.allocated_vars.insert(name.clone(), var_type.clone());
 
-                // Allocate space
+                // Allocate space - use i64 for all for now
+                let alloc_type = Type::Int64;
                 block
                     .instructions
-                    .push((IROp::Alloca(var_type.clone()), name.clone()));
+                    .push((IROp::Alloca(alloc_type.clone()), name.clone()));
 
                 // Store the value
                 block.instructions.push((
@@ -300,12 +301,9 @@ impl IRGenerator {
             // Check if it's an identifier that's a local variable
             if let Expr::Identifier(name) = e {
                 if self.allocated_vars.contains_key(name) {
-                    // Create a temporary for the loaded value
-                    let temp_name = format!("load.{}", name);
-                    block
-                        .instructions
-                        .push((IROp::Load(IRValue::Local(name.clone())), temp_name.clone()));
-                    return IRValue::Local(temp_name);
+                    // For function arguments, pass the variable address
+                    // Codegen will load it if needed
+                    return IRValue::Local(name.clone());
                 }
             }
             // Otherwise, evaluate the expression

@@ -101,8 +101,8 @@ impl CodeGen {
             self.add(&format!("{}:", block.label));
             self.indent += 1;
 
-            for (op, _result) in &block.instructions {
-                self.generate_instruction(op);
+            for (op, result_name) in &block.instructions {
+                self.generate_instruction_with_name(op, result_name);
             }
 
             self.indent -= 1;
@@ -113,7 +113,12 @@ impl CodeGen {
         self.add("");
     }
 
+    #[allow(dead_code)]
     fn generate_instruction(&mut self, op: &IROp) {
+        self.generate_instruction_with_name(op, "result");
+    }
+
+    fn generate_instruction_with_name(&mut self, op: &IROp, result_name: &str) {
         match op {
             IROp::Add(l, r) => {
                 self.add(&format!(
@@ -251,13 +256,39 @@ impl CodeGen {
                 }
             }
             IROp::Call(name, args) => {
-                let args_str: Vec<String> = args
-                    .iter()
-                    .map(|a| match a {
-                        IRValue::Global(s) => format!("@{}", s),
-                        _ => self.value_to_string(a),
-                    })
-                    .collect();
+                // First, process all arguments - load variables
+                let mut processed_args: Vec<String> = Vec::new();
+
+                for a in args {
+                    match a {
+                        IRValue::Global(s) => {
+                            // Strings need i8* type
+                            if s.starts_with("str.") {
+                                processed_args.push(format!("i8* @{}", s));
+                            } else {
+                                processed_args.push(format!("@{}", s));
+                            }
+                        }
+                        IRValue::Local(s) => {
+                            // Check if it looks like a variable (starts with letter, not r)
+                            let is_var =
+                                s.chars().next().map(|c| c.is_alphabetic()).unwrap_or(false)
+                                    && !s.starts_with("r");
+
+                            if is_var {
+                                // Generate load for variable
+                                let load_reg = self.new_result_name();
+                                self.add(&format!("  {} = load i64, i64* %{}", load_reg, s));
+                                processed_args.push(format!("i64 {}", load_reg));
+                            } else {
+                                processed_args.push(format!("i64 %{}", s));
+                            }
+                        }
+                        _ => {
+                            processed_args.push(self.value_to_string(a));
+                        }
+                    }
+                }
 
                 let (return_type, func_name) = if name == "println" {
                     ("i32".to_string(), "printf".to_string())
@@ -267,24 +298,12 @@ impl CodeGen {
 
                 let result_name = self.new_result_name();
 
-                // Add type prefixes for string arguments
-                let args_formatted: Vec<String> = args_str
-                    .iter()
-                    .map(|s| {
-                        if s.starts_with("@str.") || s.starts_with("@") {
-                            format!("i8* {}", s)
-                        } else {
-                            s.clone()
-                        }
-                    })
-                    .collect();
-
                 if return_type == "void" {
                     self.add(&format!(
                         "  call {} @{}({})",
                         return_type,
                         func_name,
-                        args_formatted.join(", ")
+                        processed_args.join(", ")
                     ));
                 } else {
                     self.add(&format!(
@@ -292,14 +311,13 @@ impl CodeGen {
                         result_name,
                         return_type,
                         func_name,
-                        args_formatted.join(", ")
+                        processed_args.join(", ")
                     ));
                 }
             }
             IROp::Alloca(ty) => {
                 let ty_str = self.llvm_type(ty);
-                let result_name = self.new_result_name();
-                self.add(&format!("  {} = alloca {}", result_name, ty_str));
+                self.add(&format!("  %{} = alloca {}", result_name, ty_str));
             }
             IROp::CondBr(cond, then_label, else_label) => {
                 self.add(&format!(

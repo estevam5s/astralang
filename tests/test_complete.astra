@@ -1,0 +1,32 @@
+// Teste completo de variáveis e operações
+fn main() {
+    let x: i64 = 10;
+    let y: i64 = 20;
+    
+    let soma = x + y;
+    let sub = x - y;
+    let mult = x * y;
+    let div = y / x;
+    
+    println("x = {}", x);
+    println("y = {}", y);
+    println("x + y = {}", soma);
+    println("x - y = {}", sub);
+    println("x * y = {}", mult);
+    println("y / x = {}", div);
+    
+    // Teste de if-else
+    if x < y {
+        println("x < y");
+    }
+    
+    // Teste de loop
+    let mut i = 0;
+    loop {
+        i = i + 1;
+        if i >= 3 {
+            break;
+        }
+    }
+    println("i = {}", i);
+}

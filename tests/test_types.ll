@@ -10,14 +10,14 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %r0 = alloca i32
+  %x = alloca i64
   store i64 0, i64* %x
-  %r1 = alloca i32
+  %y = alloca i64
   store i64 0, i64* %y
-  %r2 = alloca i64
+  %soma = alloca i64
   store i64 0, i64* %soma
-  %result = load i64, i64* %soma
-  %r3 = call i32 @printf(i8* @str.0, %load.soma)
+  %r0 = load i64, i64* %soma
+  %r1 = call i32 @printf(i8* @str.0, i64 %r0)
   ret void
 }
 
