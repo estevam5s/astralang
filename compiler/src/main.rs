@@ -184,7 +184,7 @@ fn compilar_llvm_ir(ir_path: &Path, _lib: bool, _shared: bool) {
 
     // Detect system architecture and set appropriate target
     let target = if cfg!(target_arch = "aarch64") {
-        "arm64-apple-darwin"
+        "x86_64-apple-darwin"
     } else {
         "x86_64-apple-darwin"
     };
