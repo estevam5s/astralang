@@ -98,6 +98,7 @@ pub enum TokenType {
     Exclamation,
     At,
     Dollar,
+    Hash, // For attributes #[attr]
 
     // Operadores compostos
     PlusEqual,
@@ -487,6 +488,11 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, CompileError> {
             '~' => {
                 chars.next();
                 tokens.push(Token::new(TokenType::Tilde, "~".to_string(), line, column));
+                column += 1;
+            }
+            '#' => {
+                chars.next();
+                tokens.push(Token::new(TokenType::Hash, "#".to_string(), line, column));
                 column += 1;
             }
             '@' => {

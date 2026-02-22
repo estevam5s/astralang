@@ -104,9 +104,33 @@ impl Parser {
         Ok(ASTNode::Program(declarations))
     }
 
+    fn skip_attributes(&mut self) {
+        while self.check(TokenType::Hash) {
+            // Skip #[attribute]
+            self.advance(); // consume #
+            if self.check(TokenType::LBracket) {
+                self.advance(); // consume [
+                                // Skip until ]
+                while !self.check(TokenType::RBracket) && !self.is_at_end() {
+                    self.advance();
+                }
+                if self.check(TokenType::RBracket) {
+                    self.advance(); // consume ]
+                }
+            } else if self.check(TokenType::Identifier) {
+                self.advance(); // consume attribute name
+            }
+        }
+    }
+
     fn declaration(&mut self) -> Result<ASTNode, CompileError> {
+        // Skip any attributes before the declaration
+        self.skip_attributes();
+
         if self.check(TokenType::KwModule) {
             self.module_declaration()
+        } else if self.check(TokenType::KwStatic) {
+            self.static_declaration()
         } else if self.check(TokenType::KwFn) {
             self.function_declaration()
         } else if self.check(TokenType::KwEntity) {

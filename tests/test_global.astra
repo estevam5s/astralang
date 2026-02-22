@@ -1,0 +1,9 @@
+// Teste de variáveis globais
+static GLOBAL_VALUE: i64 = 100;
+
+fn main() {
+    println("global = {}", GLOBAL_VALUE);
+    
+    let local = GLOBAL_VALUE + 1;
+    println("local = {}", local);
+}
