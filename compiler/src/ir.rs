@@ -402,8 +402,15 @@ impl IRGenerator {
                         .instructions
                         .push((IROp::Load(IRValue::Local(name.clone())), load_name));
                     IRValue::Local(name.clone())
+                } else if self.module.globals.contains_key(name) {
+                    // It's a global variable - load from global
+                    let load_name = format!("load.{}", name);
+                    block
+                        .instructions
+                        .push((IROp::Load(IRValue::Global(name.clone())), load_name));
+                    IRValue::Global(name.clone())
                 } else {
-                    // It's a global or constant
+                    // Fallback - treat as local
                     IRValue::Local(name.clone())
                 }
             }

@@ -422,6 +422,7 @@ impl SemanticAnalyzer {
             }
             ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Enum(_) => {}
             ASTNode::Static(decl) => {
+                self.validate_node(&decl.value)?;
                 self.define_symbol(
                     decl.name.clone(),
                     SymbolKind::Global,

@@ -510,6 +510,16 @@ impl CodeGen {
                     self.llvm_type(ty)
                 ));
             }
+            IROp::Global(name, val) => {
+                let const_str = match val {
+                    IRConstant::Int(n) => format!("i64 {}", n),
+                    IRConstant::Float(f) => format!("double {}", f),
+                    IRConstant::Bool(b) => format!("i1 {}", if *b { 1 } else { 0 }),
+                    IRConstant::String(s) => format!("@.str{}", s),
+                    IRConstant::Null => "i64 0".to_string(),
+                };
+                self.add(&format!("@{} = global {}", name, const_str));
+            }
         }
     }
 
