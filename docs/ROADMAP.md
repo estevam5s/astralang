@@ -1,0 +1,592 @@
+# Roadmap de Desenvolvimento - AstraLang
+
+> **Versão**: 0.1.0  
+> **Última Atualização**: Fevereiro 2026  
+> **Status**: Em Desenvolvimento
+
+---
+
+## Sumário
+
+1. [Visão Geral](#visão-geral)
+2. [Fase 1: Fundamentos e Correções](#fase-1-fundamentos-e-correções)
+3. [Fase 2: Sistema de Tipos](#fase-2-sistema-de-tipos)
+4. [Fase 3: Recursos de Linguagem](#fase-3-recursos-de-linguagem)
+5. [Fase 4: Compilador](#fase-4-compilador)
+6. [Fase 5: Biblioteca Padrão](#fase-5-biblioteca-padrão)
+7. [Fase 6: Ferramentas e Infraestrutura](#fase-6-ferramentas-e-infraestrutura)
+8. [Fase 7: Testes e Qualidade](#fase-7-testes-e-qualidade)
+9. [Fase 8: Documentação](#fase-8-documentação)
+10. [Priorização por Versão](#priorização-por-versão)
+
+---
+
+## Visão Geral
+
+Este documento apresenta o roadmap completo para o desenvolvimento da linguagem de programação **AstraLang**. O objetivo é transformar o protótipo atual em uma linguagem robusta, production-ready, com todas as funcionalidades esperadas de uma linguagem moderna.
+
+### Estado Atual
+
+| Componente | Status | Cobertura |
+|------------|--------|-----------|
+| Lexer | Parcialmente Funcional | ~70% |
+| Parser | Parcialmente Funcional | ~60% |
+| Semantic Analysis | Parcialmente Funcional | ~50% |
+| Type Checker | Parcialmente Funcional | ~40% |
+| Borrow Checker | Implementado | ~60% |
+| Otimizador | Básico | ~30% |
+| CodeGen (LLVM) | Parcial | ~50% |
+| LSP | Básico | ~40% |
+| Stdlib | Parcial | ~30% |
+
+---
+
+## Fase 1: Fundamentos e Correções
+
+### 1.1 Correções de Bugs Críticos
+
+#### 1.1.1 Parser
+- [ ] **Bug**: Tratamento de expressões binárias com precedência correta
+- [ ] **Bug**: Parsing de generics com múltiplos parâmetros
+- [ ] **Bug**: Handling de imports com paths relativos
+- [ ] **Bug**: Parsing de atributos e decorators
+- [ ] **Melhoria**: Mensagens de erro mais descritivas
+
+#### 1.1.2 Semantic Analysis
+- [ ] **Bug**: Resolução de nomes em escopos aninhados
+- [ ] **Bug**: Herança múltipla não funciona corretamente
+- [ ] **Bug**: Trait/Contract implementation validation
+- [ ] **Melhoria**: Tracking de linha/coluna para todos os erros
+
+#### 1.1.3 Type System
+- [ ] **Bug**: Unificação de tipos genéricos
+- [ ] **Bug**: Type inference para closures
+- [ ] **Bug**: Trait bounds não são validados
+- [ ] **Melhoria**: Implementar trait `Copy` para tipos primitivos
+
+#### 1.1.4 CodeGen
+- [ ] **Bug**: Geração de código para tipos float
+- [ ] **Bug**: String handling não funciona
+- [ ] **Bug**: Arrays dinâmicos não são alocados
+- [ ] **Melhoria**: Suporte a mais instruções LLVM
+
+### 1.2 Estruturas de Dados Fundamentais
+
+#### 1.2.1 Variáveis
+| Recurso | Status | Prioridade | Notas |
+|---------|--------|------------|-------|
+| `let` imutável | ✅ Funcional | - | - |
+| `mut` mutável | ✅ Funcional | - | - |
+| Variáveis globais | ❌ Não implementado | Alta | - |
+| Constexpr | ❌ Não implementado | Média | - |
+| Shadowing | ⚠️ Parcial | Média | Funciona em alguns casos |
+
+#### 1.2.2 Tipos Primitivos
+| Tipo | Status | Notas |
+|------|--------|-------|
+| `i8`, `i16`, `i32`, `i64`, `i128` | ✅ Funcional | - |
+| `u8`, `u16`, `u32`, `u64`, `u128` | ✅ Funcional | - |
+| `f32`, `f64` | ⚠️ Parcial | CodeGen incompleto |
+| `bool` | ✅ Funcional | - |
+| `char` | ⚠️ Parcial | Apenas ASCII |
+| `str` (literal) | ✅ Funcional | - |
+| `String` | ⚠️ Parcial | CodeGen incompleto |
+
+#### 1.2.3 Tipos Compostos
+| Tipo | Status | Notas |
+|------|--------|-------|
+| Arrays fixos `[T; n]` | ⚠️ Parcial | Apenas code gen parcial |
+| Arrays dinâmicos `Vec<T>` | ❌ Não implementado | Precisa std |
+| Slices `&[T]` | ⚠️ Parcial | - |
+| Tuplas `(T1, T2, ...)` | ⚠️ Parcial | - |
+| Option<T> | ❌ Não implementado | Precisa std |
+| Result<T, E> | ❌ Não implementado | Precisa std |
+
+---
+
+## Fase 2: Sistema de Tipos
+
+### 2.1 Tipos Genéricos
+
+- [ ] Implementar **generics** com type parameters: `fn foo<T>(x: T) -> T`
+- [ ] Implementar **trait bounds**: `where T: Clone`
+- [ ] Implementar **multiple bounds**: `T: Clone + Debug`
+- [ ] Implementar **lifetime annotations**: `'a`, `'static`
+- [ ] Implementar **associated types**: em traits
+
+### 2.2 Sistema de Traits/Contracts
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| Definição de trait | ✅ Funcional | - |
+| Implementação | ✅ Funcional | - |
+| Trait inheritance | ❌ Não implementado | - |
+| Default methods | ❌ Não implementado | - |
+| Associated types | ❌ Não implementado | - |
+| Generic traits | ❌ Não implementado | - |
+
+### 2.3 Inferência de Tipos
+
+- [ ] Inferência em expressões complexas
+- [ ] Type hints em closures
+- [ ] Return type inference
+- [ ] Pattern matching type inference
+
+---
+
+## Fase 3: Recursos de Linguagem
+
+### 3.1 Controle de Fluxo
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| `if/else` | ✅ Funcional | - |
+| `match` | ⚠️ Parcial | Alguns patterns não funcionam |
+| `while` | ✅ Funcional | - |
+| `loop` | ✅ Funcional | - |
+| `for...in` | ⚠️ Parcial | Iteradores não funcionam |
+| `break`/`continue` | ⚠️ Parcial | Labels não funcionam |
+
+**Melhorias necessárias**:
+- [ ] Match expressions com guards: `match x { n if n > 0 => ... }`
+- [ ] Match expressions com ranges: `0..=10 => ...`
+- [ ] Loop labels: `'outer: loop { ... break 'outer }`
+- [ ] Destructuring em match arms
+
+### 3.2 Programação Orientada a Objetos
+
+AstraLang usa `entity` (similar a `class`) para OOP. Estado atual:
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| Definição de entity | ✅ Funcional | - |
+| Campos | ✅ Funcional | - |
+| Métodos | ✅ Funcional | - |
+| `self` parameter | ✅ Funcional | - |
+| Construtores | ⚠️ Parcial | Apenas um padrão |
+| Herança | ❌ Não implementado | `inherits` é parsing mas não funciona |
+| Polimorfismo | ❌ Não implementado | - |
+| Interfaces (contracts) | ⚠️ Parcial | - |
+| Visibilidade | ⚠️ Parcial | `pub` funciona, outros não |
+
+**Roteiro OOP**:
+- [ ] Implementar herança única
+- [ ] Implementar herança múltipla via interfaces
+- [ ] Virtual method tables para polimorfismo
+- [ ] `super` keyword
+- [ ] Method overriding
+- [ ] Abstract entities/methods
+
+### 3.3 Ownership e Borrowing
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| Ownership | ⚠️ Parcial | Básico implementado |
+| Borrowing (`&T`) | ⚠️ Parcial | Parsing funciona |
+| Mutable borrowing (`&mut T`) | ⚠️ Parcial | Parsing funciona |
+| Lifetime tracking | ❌ Não implementado | - |
+| `move` keyword | ⚠️ Parcial | Parsing funciona |
+
+**Melhorias necessárias**:
+- [ ] Full lifetime elision rules
+- [ ] Lifetime annotations em methods
+- [ ] `'static` lifetime
+- [ ] Lifetime variance
+
+### 3.4 Tratamento de Exceções
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| `throw` | ✅ Funcional | - |
+| `try/attempt...recover` | ⚠️ Parcial | - |
+| Panic handling | ❌ Não implementado | - |
+| Custom exceptions | ❌ Não implementado | - |
+
+**Roteiro**:
+- [ ] Sistema de exceptions customizável
+- [ ] Stack traces em panics
+- [ ] `catch` blocks
+- [ ] Exception propagation
+
+### 3.5 Concorrência
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| `spawn` | ⚠️ Parcial | Parsing funciona |
+| `await` | ⚠️ Parcial | Parsing funciona |
+| Channels | ❌ Não implementado | Keyword existe mas não funciona |
+| Mutex | ❌ Não implementado | Keyword existe mas não funciona |
+| Atomics | ❌ Não implementado | Keyword existe mas não funciona |
+
+**Roteiro**:
+- [ ] Green threads / coroutines
+- [ ] Channel implementation
+- [ ] Mutex e primitives de sincronização
+- [ ] Task scheduling
+- [ ] Async/await runtime
+
+### 3.6 Strings e Coleções
+
+| Recurso | Status | Notas |
+|---------|--------|-------|
+| String literals | ✅ Funcional | - |
+| String concatenation | ⚠️ Parcial | Apenas `+` básico |
+| String methods | ❌ Não implementado | Precisa std |
+| Interpolação | ❌ Não implementado | `"Hello {name}"` |
+| Unicode | ❌ Não implementado | - |
+
+**Coleções**:
+- [ ] `Vec<T>` - Dynamic array
+- [ ] `HashMap<K, V>` - Hash map
+- [ ] `HashSet<T>` - Hash set
+- [ ] `LinkedList<T>` - Linked list
+- [ ] `Box<T>` - Heap allocation
+
+### 3.7 Functional Programming
+
+- [ ] **Closures**: Implementar captura por referência/move
+- [ ] **Iterators**: `map`, `filter`, `fold`, etc.
+- [ ] **Higher-order functions**: Functions as parameters
+- [ ] **Pattern matching**: Advanced patterns
+- [ ] **Destructuring**: Tuple, struct, array
+
+---
+
+## Fase 4: Compilador
+
+### 4.1 Lexer (Análise Léxica)
+
+**Tokens suportados**: ~80+
+
+**Melhorias**:
+- [ ] Suporte a unicode em identifiers
+- [ ] Raw strings: `r"..."`, `r#"..."#`
+- [ ] Byte strings: `b"..."`
+- [ ] Comments aninhados
+- [ ] Macros hygenicas
+
+### 4.2 Parser
+
+**Estruturas suportadas**:
+- [x] Functions
+- [x] Entities (classes)
+- [x] Structs
+- [x] Enums
+- [x] Traits/Contracts
+- [x] Modules
+
+**Melhorias**:
+- [ ] Parsing de macros
+- [ ] Parsing de attributes
+- [ ] Derive macros
+- [ ] Procedural macros
+
+### 4.3 Semantic Analysis
+
+- [ ] Name resolution completo
+- [ ] Visibility checking
+- [ ] Module resolution
+- [ ] Import resolution
+
+### 4.4 Type Checker
+
+- [ ] Type inference para todos os casos
+- [ ] Trait solving completo
+- [ ] Type coercion
+- [ ] Auto-deref
+
+### 4.5 Otimizador
+
+**Passes implementados**:
+- [x] Constant folding
+- [x] Dead code elimination
+- [ ] Copy propagation
+- [ ] Common subexpression elimination
+- [ ] Loop unrolling
+- [ ] Function inlining
+- [ ] DCE (Data flow)
+- [ ] Memory to register
+
+### 4.6 Code Generator (LLVM)
+
+**Instruções suportadas**:
+- [x] Aritmética básica
+- [x] Comparações
+- [x] Control flow
+- [ ] Funções com parâmetros
+- [ ] Structs
+- [ ] Enums
+- [ ] Pattern matching
+- [ ] Exception handling
+- [ ] Concurrent primitives
+
+---
+
+## Fase 5: Biblioteca Padrão (Stdlib)
+
+### 5.1 Módulos Existentes
+
+| Módulo | Status | Descrição |
+|--------|--------|-----------|
+| `std.io` | ⚠️ Parcial | I/O básico |
+| `std.math` | ⚠️ Parcial | Funções matemáticas |
+| `std.collections` | ⚠️ Parcial | Collections (incompleto) |
+| `std.threading` | ❌ Não implementado | Concorrência |
+| `std.net` | ❌ Não implementado | Networking |
+| `std.testing` | ❌ Não implementado | Testing utilities |
+
+### 5.2 Módulos a Criar
+
+```
+std/
+├── alloc/          # Memory allocation
+│   └── box.astra
+├── collections/    # Data structures
+│   ├── vec.astra
+│   ├── hashmap.astra
+│   ├── hashset.astra
+│   └── list.astra
+├── convert/       # Type conversions
+├── error/         # Error handling
+│   └── result.astra
+├── fmt/           # Formatting
+│   ├── print.astra
+│   └── format.astra
+├── io/            # I/O (expandir)
+│   ├── file.astra
+│   ├── buffer.astra
+│   └── tcp.astra
+├── math/          # Math (expandir)
+│   └── trig.astra
+├── mem/           # Memory operations
+├── option/        # Option<T>
+├── os/            # OS-specific
+│   ├── args.astra
+│   └── env.astra
+├── prelude.astra   # Default imports
+├── random/        # Random number generation
+├── result/        # Result<T, E>
+├── string/        # String utilities
+├── sync/          # Synchronization
+│   ├── channel.astra
+│   ├── mutex.astra
+│   └── atomic.astra
+├── testing/       # Testing
+├── thread/        # Threading
+└── time/          # Time/date
+```
+
+### 5.3 Implementações Prioritárias
+
+#### Option<T> e Result<T, E>
+```astra
+pub enum Option<T> {
+    Some(T),
+    None
+}
+
+pub enum Result<T, E> {
+    Ok(T),
+    Err(E)
+}
+```
+
+#### Vec<T>
+```astra
+pub struct Vec<T> {
+    data: *mut T,
+    len: usize,
+    capacity: usize
+}
+
+impl<T> Vec<T> {
+    pub fn new() -> Vec<T>
+    pub fn push(&mut self, value: T)
+    pub fn pop(&mut self) -> Option<T>
+    pub fn get(&self, index: usize) -> Option<&T>
+    pub fn len(&self) -> usize
+    pub fn is_empty(&self) -> bool
+}
+```
+
+#### HashMap<K, V>
+```astra
+pub struct HashMap<K, V> { ... }
+
+impl<K, V> HashMap<K, V> {
+    pub fn new() -> HashMap<K, V>
+    pub fn insert(&mut self, key: K, value: V) -> Option<V>
+    pub fn get(&self, key: &K) -> Option<&V>
+    pub fn remove(&mut self, key: &K) -> Option<V>
+    pub fn contains_key(&self, key: &K) -> bool
+    pub fn len(&self) -> usize
+}
+```
+
+---
+
+## Fase 6: Ferramentas e Infraestrutura
+
+### 6.1 Gerenciador de Pacotes (Pkg)
+
+Estado atual: Estrutura básica existe
+
+**Funcionalidades a implementar**:
+- [ ] `pkg init` - Inicializar projeto
+- [ ] `pkg add <package>` - Adicionar dependência
+- [ ] `pkg remove <package>` - Remover dependência
+- [ ] `pkg build` - Compilar projeto
+- [ ] `pkg run` - Executar projeto
+- [ ] `pkg test` - Rodar testes
+- [ ] `pkg publish` - Publicar pacote
+- [ ] `pkg search` - Buscar pacotes
+
+### 6.2 LSP (Language Server)
+
+**Funcionalidades atuais**:
+- [x] Completion básico
+- [x] Definition provider
+- [x] References provider
+- [x] Hover provider
+- [x] Diagnostics
+
+**Melhorias necessárias**:
+- [ ] Semantic tokens (syntax highlighting)
+- [ ] Code actions (quick fixes)
+- [ ] Rename refactoring
+- [ ] Format document
+- [ ] Organize imports
+- [ ] Go to implementation
+- [ ] Inlay hints
+
+### 6.3 Formatter
+
+**Estado**: Implementação básica existe
+
+**Melhorias**:
+- [ ] Formatação de expressions
+- [ ] Line length config
+- [ ] Import organization
+- [ ] Comment formatting
+
+### 6.4 Document Generator
+
+- [x] Basic doc generation
+- [ ] Doc comments parsing
+- [ ] Cross-references
+- [ ] Search functionality
+
+---
+
+## Fase 7: Testes e Qualidade
+
+### 7.1 Testes Unitários
+
+- [ ] Testes para lexer
+- [ ] Testes para parser
+- [ ] Testes para type checker
+- [ ] Testes para otimizador
+
+### 7.2 Testes de Integração
+
+- [ ] End-to-end tests para features
+- [ ] Snapshot tests
+
+### 7.3 Testes de Regressão
+
+- [ ] Bug reproduction tests
+- [ ] Performance benchmarks
+
+### 7.4 TDD (Test Driven Development)
+
+**Fluxo recomendado**:
+1. Escrever teste primeiro
+2. Executar teste (deve falhar)
+3. Implementar feature mínima
+4. Executar teste (deve passar)
+5. Refatorar se necessário
+
+---
+
+## Fase 8: Documentação
+
+### 8.1 Documentação existente
+
+- [x] README.md
+- [x] Arquitetura
+- [x] Especificação da linguagem
+- [x] Instalação
+- [x] Servidor LSP (criar)
+- [x] Referência rápida
+
+### 8.2 Documentação a criar
+
+- [ ] Tutorial Getting Started
+- [ ] Livro da linguagem
+- [ ] Cookbook de receitas
+- [ ] Documentação da API stdlib
+- [ ] Guias de boas práticas
+- [ ] Comparação com outras linguagens
+- [ ] Artigos sobre arquitetura interna
+
+---
+
+## Priorização por Versão
+
+### v0.2.0 - "Foundation"
+**Meta**: Stabilizar o core da linguagem
+
+1. ✅ Correção de bugs críticos
+2. ✅ Arrays e slices funcionais
+3. ✅ Tuplas completas
+4. ✅ Generics básicos
+5. ✅ Match expressions completas
+
+### v0.3.0 - "OOP"
+**Meta**: OOP completo
+
+1. Herança funcionando
+2. Polimorfismo
+3. Virtual methods
+4. Interfaces (contracts) completas
+
+### v0.4.0 - "Collections"
+**Meta**: Biblioteca padrão usável
+
+1. Vec<T> implementado
+2. HashMap<K, V> implementado
+3. Option<T> e Result<T, E>
+4. Iterators
+
+### v0.5.0 - "Concurrency"
+**Meta**: Concorrência
+
+1. Async/await funcionando
+2. Channels
+3. Threads
+4. Mutexes
+
+### v1.0.0 - "Production Ready"
+**Meta**: Release estável
+
+1. LSP completo
+2. documentação completa
+3. Performance otimizada
+4. Stdlib madura
+
+---
+
+## Conclusão
+
+Este roadmap apresenta um plano abrangente para o desenvolvimento da AstraLang. A execução deve seguir as prioridades estabelecidas, começando pelas correções fundamentais e evoluindo para funcionalidades mais complexas.
+
+**Próximos passos**:
+1. Revisar e priorizar itens
+2. Criar issues no GitHub
+3. Estabelecer milestones
+4. Começar implementação da v0.2.0
+
+---
+
+*Documento criado em Fevereiro de 2026*
+*AstraLang Compiler v0.1.0*
