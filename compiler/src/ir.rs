@@ -232,8 +232,6 @@ impl IRGenerator {
                 IRValue::Constant(IRConstant::Int(0))
             }
 
-            ASTNode::Entity(_) => IRValue::Constant(IRConstant::Int(0)),
-
             ASTNode::Trait(_) => IRValue::Constant(IRConstant::Int(0)),
 
             ASTNode::Contract(_) => IRValue::Constant(IRConstant::Int(0)),

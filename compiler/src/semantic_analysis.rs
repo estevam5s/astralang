@@ -419,7 +419,7 @@ impl SemanticAnalyzer {
             ASTNode::Expr(expr) => {
                 self.validate_expression(expr)?;
             }
-            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Enum(_) | ASTNode::Impl(_) => {}
+            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Enum(_) => {}
         }
         Ok(())
     }
@@ -474,10 +474,10 @@ impl SemanticAnalyzer {
                     }
                 }
             }
-            Expr::MethodCall(obj, method_name, args) => {
+            Expr::MethodCall(obj, _method_name, args) => {
                 self.validate_node(obj)?;
                 // Validate method call
-                if let ASTNode::Expr(Expr::Identifier(type_name)) = obj.as_ref() {
+                if let ASTNode::Expr(Expr::Identifier(_type_name)) = obj.as_ref() {
                     // For now, method validation is basic
                     // In a full implementation, we'd check contract/trait implementations
                 }
@@ -485,7 +485,7 @@ impl SemanticAnalyzer {
                     self.validate_node(arg)?;
                 }
             }
-            Expr::StaticCall(obj, type_name, args) => {
+            Expr::StaticCall(obj, _type_name, args) => {
                 self.validate_node(obj)?;
                 // Validate static method call
                 for arg in args {
