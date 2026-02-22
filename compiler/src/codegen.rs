@@ -128,119 +128,98 @@ impl CodeGen {
         self.generate_instruction_with_name(op, "result");
     }
 
+    fn get_value_for_binop(&mut self, val: &IRValue) -> String {
+        match val {
+            IRValue::Local(name) => {
+                let load_reg = self.new_result_name();
+                self.add(&format!("  %{} = load i64, ptr %{}", load_reg, name));
+                load_reg
+            }
+            _ => self.value_to_string(val),
+        }
+    }
+
     fn generate_instruction_with_name(&mut self, op: &IROp, result_name: &str) {
         match op {
             IROp::Add(l, r) => {
-                self.add(&format!(
-                    "  %result = add i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = add i64 {}, {}", l_str, r_str));
             }
             IROp::Sub(l, r) => {
-                self.add(&format!(
-                    "  %result = sub i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = sub i64 {}, {}", l_str, r_str));
             }
             IROp::Mul(l, r) => {
-                self.add(&format!(
-                    "  %result = mul i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = mul i64 {}, {}", l_str, r_str));
             }
             IROp::Div(l, r) => {
-                self.add(&format!(
-                    "  %result = sdiv i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = sdiv i64 {}, {}", l_str, r_str));
             }
             IROp::Mod(l, r) => {
-                self.add(&format!(
-                    "  %result = srem i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = srem i64 {}, {}", l_str, r_str));
             }
             IROp::And(l, r) => {
-                self.add(&format!(
-                    "  %result = and i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = and i64 {}, {}", l_str, r_str));
             }
             IROp::Or(l, r) => {
-                self.add(&format!(
-                    "  %result = or i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = or i64 {}, {}", l_str, r_str));
             }
             IROp::Xor(l, r) => {
-                self.add(&format!(
-                    "  %result = xor i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = xor i64 {}, {}", l_str, r_str));
             }
             IROp::Shl(l, r) => {
-                self.add(&format!(
-                    "  %result = shl i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = shl i64 {}, {}", l_str, r_str));
             }
             IROp::Shr(l, r) => {
-                self.add(&format!(
-                    "  %result = lshr i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = lshr i64 {}, {}", l_str, r_str));
             }
             IROp::Equal(l, r) => {
-                self.add(&format!(
-                    "  %result = icmp eq i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = icmp eq i64 {}, {}", l_str, r_str));
             }
             IROp::NotEqual(l, r) => {
-                self.add(&format!(
-                    "  %result = icmp ne i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = icmp ne i64 {}, {}", l_str, r_str));
             }
             IROp::Less(l, r) => {
-                self.add(&format!(
-                    "  %result = icmp slt i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = icmp slt i64 {}, {}", l_str, r_str));
             }
             IROp::LessEqual(l, r) => {
-                self.add(&format!(
-                    "  %result = icmp sle i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = icmp sle i64 {}, {}", l_str, r_str));
             }
             IROp::Greater(l, r) => {
-                self.add(&format!(
-                    "  %result = icmp sgt i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = icmp sgt i64 {}, {}", l_str, r_str));
             }
             IROp::GreaterEqual(l, r) => {
-                self.add(&format!(
-                    "  %result = icmp sge i64 {}, {}",
-                    self.value_to_string(l),
-                    self.value_to_string(r)
-                ));
+                let l_str = self.get_value_for_binop(l);
+                let r_str = self.get_value_for_binop(r);
+                self.add(&format!("  %result = icmp sge i64 {}, {}", l_str, r_str));
             }
             IROp::Load(ptr) => {
                 self.add(&format!(
