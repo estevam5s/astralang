@@ -19,23 +19,23 @@ entry:
   store double 10.5, ptr %a
   %b = alloca double
   store double 2.5, ptr %b
-  %r0 = load i64, ptr %a
-  %r1 = load i64, ptr %b
+  %r0 = load double, ptr %a
+  %r1 = load double, ptr %b
   %tmp.4 = fadd double %r0, %r1
   %soma = alloca i64
   store i64 %tmp.4, ptr %soma
-  %r2 = load i64, ptr %a
-  %r3 = load i64, ptr %b
+  %r2 = load double, ptr %a
+  %r3 = load double, ptr %b
   %tmp.7 = fsub double %r2, %r3
   %sub = alloca i64
   store i64 %tmp.7, ptr %sub
-  %r4 = load i64, ptr %a
-  %r5 = load i64, ptr %b
+  %r4 = load double, ptr %a
+  %r5 = load double, ptr %b
   %tmp.10 = fmul double %r4, %r5
   %mult = alloca i64
   store i64 %tmp.10, ptr %mult
-  %r6 = load i64, ptr %a
-  %r7 = load i64, ptr %b
+  %r6 = load double, ptr %a
+  %r7 = load double, ptr %b
   %tmp.13 = fdiv double %r6, %r7
   %div = alloca i64
   store i64 %tmp.13, ptr %div

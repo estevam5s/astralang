@@ -339,11 +339,16 @@ impl IRGenerator {
             IRValue::Constant(IRConstant::String(_)) => Type::String,
             IRValue::Constant(IRConstant::Null) => Type::Pointer(Box::new(Type::Void)),
             IRValue::Local(name) => {
-                // Check if we know the type of this variable
-                self.allocated_vars
-                    .get(name)
-                    .cloned()
-                    .unwrap_or(Type::Int64)
+                // Only check allocated_vars for known local variables
+                // Don't try to infer type for temporary results
+                if self.allocated_vars.contains_key(name) {
+                    self.allocated_vars
+                        .get(name)
+                        .cloned()
+                        .unwrap_or(Type::Int64)
+                } else {
+                    Type::Int64
+                }
             }
             _ => Type::Int64,
         }
