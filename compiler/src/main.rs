@@ -303,5 +303,6 @@ fn gerar_documentacao() {
 
 fn iniciar_lsp() {
     println!("Iniciando servidor LSP...");
-    println!("LSP ainda não implementado");
+    use astrac::lsp::run_lsp;
+    run_lsp();
 }

@@ -9,6 +9,7 @@ pub mod docgen;
 pub mod formatter;
 pub mod ir;
 pub mod lexer;
+pub mod lsp;
 pub mod optimizer;
 pub mod parser;
 pub mod semantic_analysis;
