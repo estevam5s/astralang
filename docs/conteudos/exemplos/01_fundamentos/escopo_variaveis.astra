@@ -1,0 +1,35 @@
+//==========================================
+// EXEMPLO 04: Escopo de Variáveis
+//==========================================
+
+fn main() {
+    let x = 10;  // Escopo externo
+    
+    println("x no escopo externo: {}", x);
+    
+    if true {
+        let y = 20;  // Escopo interno
+        println("x dentro do if: {}", x);
+        println("y dentro do if: {}", y);
+        
+        let x = 100;  // Shadowing
+        println("x com shadowing: {}", x);
+    }
+    
+    // println("{}", y);  // ERRO: y não existe aqui
+    
+    println("x permanece: {}", x);
+    
+    // Escopo de loop
+    for i in 0..3 {
+        println("i no loop: {}", i);
+    }
+    
+    // Blocos anônimos
+    let resultado = {
+        let a = 10;
+        let b = 20;
+        a + b  // Retorna o valor
+    };
+    println("Resultado do bloco: {}", resultado);
+}

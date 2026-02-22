@@ -184,6 +184,7 @@ pub enum ASTNode {
     Impl(ImplDecl),
     Use(UseDecl),
     Const(ConstDecl),
+    Static(StaticDecl),
     Let {
         name: String,
         value: Box<ASTNode>,
@@ -376,6 +377,15 @@ pub struct TryExpr {
 pub struct UseDecl {
     pub path: String,
     pub alias: Option<String>,
+    pub vis: Visibility,
+}
+
+/// Declaração de variável global (static)
+#[derive(Debug, Clone)]
+pub struct StaticDecl {
+    pub name: String,
+    pub var_type: Type,
+    pub value: Box<ASTNode>,
     pub vis: Visibility,
 }
 

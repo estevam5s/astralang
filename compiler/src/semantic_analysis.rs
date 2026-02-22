@@ -419,7 +419,7 @@ impl SemanticAnalyzer {
             ASTNode::Expr(expr) => {
                 self.validate_expression(expr)?;
             }
-            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Enum(_) => {}
+            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Static(_) | ASTNode::Enum(_) => {}
         }
         Ok(())
     }

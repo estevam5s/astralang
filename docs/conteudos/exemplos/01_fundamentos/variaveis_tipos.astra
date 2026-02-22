@@ -1,0 +1,30 @@
+//==========================================
+// EXEMPLO 02: Variáveis e Tipos
+//==========================================
+
+fn main() {
+    // Variáveis imutáveis (let)
+    let nome = "AstraLang";
+    let versao = 1.0;
+    let ativo = true;
+    
+    println("Nome: {}", nome);
+    println("Versão: {}", versao);
+    println("Ativo: {}", ativo);
+    
+    // Variáveis mutáveis (let mut)
+    let mut contador = 0;
+    println("Contador inicial: {}", contador);
+    
+    contador = 5;
+    println("Contador após modificação: {}", contador);
+    
+    // Tipos explícitos
+    let numero: i32 = 42;
+    let decimal: f64 = 3.14;
+    let caractere: char = 'A';
+    
+    println("Número: {}", numero);
+    println("Decimal: {}", decimal);
+    println("Caractere: {}", caractere);
+}

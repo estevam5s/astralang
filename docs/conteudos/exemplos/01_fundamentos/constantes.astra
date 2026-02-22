@@ -1,0 +1,27 @@
+//==========================================
+// EXEMPLO 03: Constantes
+//==========================================
+
+// Constantes em nível de módulo
+const MAX_SIZE = 1000;
+const PI = 3.14159;
+const NOME_APP = "AstraLang";
+const VERSAO = "1.0.0";
+
+const MAX_INT: i32 = 2147483647;
+const MIN_INT: i32 = -2147483648;
+
+const FLAG_ATIVO = true;
+const CARACTERE_ESPECIAL = '@';
+
+fn main() {
+    println("=== Constantes do Sistema ===");
+    println("App: {}", NOME_APP);
+    println("Versão: {}", VERSAO);
+    println("PI: {}", PI);
+    println("Max Size: {}", MAX_SIZE);
+    println("Max Int: {}", MAX_INT);
+    println("Min Int: {}", MIN_INT);
+    println("Ativo: {}", FLAG_ATIVO);
+    println("Char: {}", CARACTERE_ESPECIAL);
+}

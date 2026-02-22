@@ -192,7 +192,8 @@ impl BorrowChecker {
             | ASTNode::Contract(_)
             | ASTNode::Trait(_)
             | ASTNode::Use(_)
-            | ASTNode::Const(_) => {}
+            | ASTNode::Const(_)
+            | ASTNode::Static(_) => {}
             ASTNode::Expr(expr) => {
                 self.validate_expression(expr)?;
             }

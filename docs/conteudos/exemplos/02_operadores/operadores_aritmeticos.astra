@@ -1,0 +1,30 @@
+//==========================================
+// EXEMPLO 01: Operadores Aritméticos
+//==========================================
+
+fn main() {
+    let a = 15;
+    let b = 4;
+    
+    println("=== Operadores Aritméticos ===");
+    println("a = {}, b = {}", a, b);
+    println("a + b = {}", a + b);
+    println("a - b = {}", a - b);
+    println("a * b = {}", a * b);
+    println("a / b = {}", a / b);
+    println("a % b = {}", a % b);
+    
+    // Operadores de atribuição composta
+    let mut x = 10;
+    x += 5;   // x = x + 5
+    println("\nAfter x += 5: {}", x);
+    
+    x -= 3;   // x = x - 3
+    println("After x -= 3: {}", x);
+    
+    x *= 2;   // x = x * 2
+    println("After x *= 2: {}", x);
+    
+    x /= 4;   // x = x / 4
+    println("After x /= 4: {}", x);
+}

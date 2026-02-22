@@ -769,6 +769,27 @@ impl Parser {
         }))
     }
 
+    fn static_declaration(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance(); // consume static
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome da variável global")?;
+
+        self.consume(TokenType::Colon, "Esperado ':' após nome da variável")?;
+        let var_type = self.type_()?;
+
+        self.consume(TokenType::Equal, "Esperado '=' após tipo")?;
+        let value = self.expression()?;
+
+        self.consume(TokenType::Semicolon, "Esperado ';' após valor")?;
+
+        Ok(ASTNode::Static(StaticDecl {
+            name: name_token.lexeme,
+            var_type,
+            value: Box::new(value),
+            vis: Visibility::Public,
+        }))
+    }
+
     fn const_declaration(&mut self) -> Result<ASTNode, CompileError> {
         let _ = self.advance();
 
