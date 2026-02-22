@@ -40,6 +40,7 @@ pub struct Symbol {
 #[derive(Debug, Clone, PartialEq)]
 pub enum SymbolKind {
     Variable,
+    Global,
     Function,
     Entity,
     Struct,
@@ -419,7 +420,15 @@ impl SemanticAnalyzer {
             ASTNode::Expr(expr) => {
                 self.validate_expression(expr)?;
             }
-            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Static(_) | ASTNode::Enum(_) => {}
+            ASTNode::Use(_) | ASTNode::Const(_) | ASTNode::Enum(_) => {}
+            ASTNode::Static(decl) => {
+                self.define_symbol(
+                    decl.name.clone(),
+                    SymbolKind::Global,
+                    Some(decl.var_type.clone()),
+                    decl.vis.clone(),
+                );
+            }
         }
         Ok(())
     }

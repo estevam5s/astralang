@@ -52,6 +52,7 @@ pub enum IROp {
     Load(IRValue),
     Store(IRValue, IRValue),
     Alloca(Type),
+    Global(String, IRConstant), // Global variable
     // Control flow
     Br(String),
     CondBr(IRValue, String, String),
@@ -258,6 +259,30 @@ impl IRGenerator {
                 for item in &module.items {
                     self.visit_node(item);
                 }
+                IRValue::Constant(IRConstant::Int(0))
+            }
+
+            ASTNode::Static(decl) => {
+                // Handle static/global variables
+                let val = self.get_operand_value(
+                    &decl.value,
+                    &mut IRBlock {
+                        label: "static".to_string(),
+                        instructions: Vec::new(),
+                    },
+                );
+
+                // Register as global variable
+                self.allocated_vars
+                    .insert(decl.name.clone(), decl.var_type.clone());
+
+                // Add global to module
+                if let IRValue::Constant(IRConstant::Int(n)) = val {
+                    self.module
+                        .globals
+                        .insert(decl.name.clone(), IRConstant::Int(n));
+                }
+
                 IRValue::Constant(IRConstant::Int(0))
             }
 
