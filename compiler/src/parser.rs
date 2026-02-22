@@ -344,18 +344,28 @@ impl Parser {
         if self.check(TokenType::LBracket) {
             self.advance();
             let inner = self.type_()?;
-            if self.check(TokenType::RBracket) {
+
+            // Check for array with size: [T; n] or slice: [T]
+            if self.check(TokenType::Semicolon) {
+                // Array with size: [T; n]
+                self.advance(); // consume ;
+                let size = if self.check(TokenType::Integer) {
+                    let size_token = self.advance();
+                    size_token.lexeme.parse().ok()
+                } else {
+                    None
+                };
+                self.consume(TokenType::RBracket, "Esperado ']' após tamanho do array")?;
+                return Ok(Type::Array(Box::new(inner), size));
+            } else if self.check(TokenType::RBracket) {
+                // Slice: [T]
                 self.advance();
                 return Ok(Type::Slice(Box::new(inner)));
             }
-            let size = if self.check(TokenType::Integer) {
-                let size_token = self.advance();
-                size_token.lexeme.parse().ok()
-            } else {
-                None
-            };
-            self.consume(TokenType::RBracket, "Esperado ']' após tamanho do array")?;
-            return Ok(Type::Array(Box::new(inner), size));
+
+            // If neither, consume the bracket and return as slice
+            self.consume(TokenType::RBracket, "Esperado ']' após tipo")?;
+            return Ok(Type::Slice(Box::new(inner)));
         }
 
         let base = self.base_type()?;
