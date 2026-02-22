@@ -234,6 +234,14 @@ impl SemanticAnalyzer {
                     decl.vis.clone(),
                 );
             }
+            ASTNode::Static(decl) => {
+                self.define_symbol(
+                    decl.name.clone(),
+                    SymbolKind::Global,
+                    Some(decl.var_type.clone()),
+                    decl.vis.clone(),
+                );
+            }
             _ => {}
         }
         Ok(())
@@ -672,6 +680,11 @@ impl SemanticAnalyzer {
     }
 
     fn lookup_symbol(&self, name: &str) -> bool {
+        // Always check global scope (scope 0) first
+        if self.scopes[0].symbols.contains_key(name) {
+            return true;
+        }
+
         let mut scope_idx = self.current_scope;
 
         while scope_idx < self.scopes.len() {
