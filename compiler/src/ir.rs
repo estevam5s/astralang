@@ -388,18 +388,6 @@ impl IRGenerator {
                 let result_name = format!("tmp.{}", block.instructions.len());
                 block.instructions.push((irop, result_name.clone()));
 
-                // Store result in a temporary
-                block
-                    .instructions
-                    .push((IROp::Alloca(Type::Int64), result_name.clone()));
-                block.instructions.push((
-                    IROp::Store(
-                        IRValue::Local(result_name.clone()),
-                        IRValue::Local(result_name.clone()),
-                    ),
-                    format!("store.tmp.{}", result_name),
-                ));
-
                 IRValue::Local(result_name)
             }
 
@@ -411,11 +399,12 @@ impl IRGenerator {
                         let arg_val = self.get_operand_value(arg, block);
                         ir_args.push(arg_val);
                     }
-                    let call_val = IRValue::Local("result".to_string());
-                    block
-                        .instructions
-                        .push((IROp::Call(func_name.clone(), ir_args), "call".to_string()));
-                    call_val
+                    let call_result_name = format!("call.{}", block.instructions.len());
+                    block.instructions.push((
+                        IROp::Call(func_name.clone(), ir_args),
+                        call_result_name.clone(),
+                    ));
+                    IRValue::Local(call_result_name)
                 } else {
                     IRValue::Null
                 }
