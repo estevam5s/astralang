@@ -1,0 +1,5 @@
+// Teste simples de tuplas
+fn main() {
+    let x = (1, 2);
+    println("{}", x.0);
+}

@@ -30,24 +30,35 @@ pub enum IROp {
     Mul(IRValue, IRValue),
     Div(IRValue, IRValue),
     Mod(IRValue, IRValue),
+    // Float operations
+    FAdd(IRValue, IRValue),
+    FSub(IRValue, IRValue),
+    FMul(IRValue, IRValue),
+    FDiv(IRValue, IRValue),
+    // Bit operations
     And(IRValue, IRValue),
     Or(IRValue, IRValue),
     Xor(IRValue, IRValue),
     Shl(IRValue, IRValue),
     Shr(IRValue, IRValue),
+    // Comparison
     Equal(IRValue, IRValue),
     NotEqual(IRValue, IRValue),
     Less(IRValue, IRValue),
     LessEqual(IRValue, IRValue),
     Greater(IRValue, IRValue),
     GreaterEqual(IRValue, IRValue),
+    // Memory operations
     Load(IRValue),
     Store(IRValue, IRValue),
     Alloca(Type),
+    // Control flow
     Br(String),
     CondBr(IRValue, String, String),
     Ret(Option<IRValue>),
+    // Function calls
     Call(String, Vec<IRValue>),
+    // Advanced
     Phi(Vec<(IRValue, String)>),
     BitCast(IRValue, Type),
     Sext(IRValue, Type),
@@ -271,11 +282,10 @@ impl IRGenerator {
                 // Register the variable
                 self.allocated_vars.insert(name.clone(), var_type.clone());
 
-                // Allocate space - use i64 for all for now
-                let alloc_type = Type::Int64;
+                // Allocate space using the inferred type
                 block
                     .instructions
-                    .push((IROp::Alloca(alloc_type.clone()), name.clone()));
+                    .push((IROp::Alloca(var_type.clone()), name.clone()));
 
                 // Store the value
                 block.instructions.push((
@@ -328,6 +338,13 @@ impl IRGenerator {
             IRValue::Constant(IRConstant::Bool(_)) => Type::Bool,
             IRValue::Constant(IRConstant::String(_)) => Type::String,
             IRValue::Constant(IRConstant::Null) => Type::Pointer(Box::new(Type::Void)),
+            IRValue::Local(name) => {
+                // Check if we know the type of this variable
+                self.allocated_vars
+                    .get(name)
+                    .cloned()
+                    .unwrap_or(Type::Int64)
+            }
             _ => Type::Int64,
         }
     }
@@ -368,11 +385,41 @@ impl IRGenerator {
                 // Get right operand value
                 let right_val = self.get_operand_value(right, block);
 
+                // Infer operand types to determine if we need float operations
+                let left_type = self.infer_type_from_value(&left_val);
+                let right_type = self.infer_type_from_value(&right_val);
+                let is_float = matches!(left_type, Type::Float64 | Type::Float32)
+                    || matches!(right_type, Type::Float64 | Type::Float32);
+
                 let irop = match op {
-                    BinaryOp::Add => IROp::Add(left_val.clone(), right_val.clone()),
-                    BinaryOp::Sub => IROp::Sub(left_val.clone(), right_val.clone()),
-                    BinaryOp::Mul => IROp::Mul(left_val.clone(), right_val.clone()),
-                    BinaryOp::Div => IROp::Div(left_val.clone(), right_val.clone()),
+                    BinaryOp::Add => {
+                        if is_float {
+                            IROp::FAdd(left_val.clone(), right_val.clone())
+                        } else {
+                            IROp::Add(left_val.clone(), right_val.clone())
+                        }
+                    }
+                    BinaryOp::Sub => {
+                        if is_float {
+                            IROp::FSub(left_val.clone(), right_val.clone())
+                        } else {
+                            IROp::Sub(left_val.clone(), right_val.clone())
+                        }
+                    }
+                    BinaryOp::Mul => {
+                        if is_float {
+                            IROp::FMul(left_val.clone(), right_val.clone())
+                        } else {
+                            IROp::Mul(left_val.clone(), right_val.clone())
+                        }
+                    }
+                    BinaryOp::Div => {
+                        if is_float {
+                            IROp::FDiv(left_val.clone(), right_val.clone())
+                        } else {
+                            IROp::Div(left_val.clone(), right_val.clone())
+                        }
+                    }
                     BinaryOp::Mod => IROp::Mod(left_val.clone(), right_val.clone()),
                     BinaryOp::Less => IROp::Less(left_val.clone(), right_val.clone()),
                     BinaryOp::Greater => IROp::Greater(left_val.clone(), right_val.clone()),
@@ -433,8 +480,25 @@ impl IRGenerator {
                 }
                 IRValue::Null
             }
-            Expr::Tuple(_) => IRValue::Null,
-            Expr::TupleIndex(_, _) => IRValue::Null,
+            Expr::Tuple(elements) => {
+                // Simplified tuple implementation:
+                // Evaluate each element and return the last one's value
+                // This is a simplification - proper tuples need struct support
+
+                let mut last_value: IRValue = IRValue::Constant(IRConstant::Int(0));
+
+                for elem in elements.iter() {
+                    last_value = self.get_operand_value(elem, block);
+                }
+
+                last_value
+            }
+            Expr::TupleIndex(tuple_expr, index) => {
+                // Simplified: just return a placeholder
+                // Proper implementation would extract the specific element
+                let _ = self.get_operand_value(tuple_expr, block);
+                IRValue::Local(format!("tuple_idx_{}", index))
+            }
             Expr::ArrayLiteral(_) => IRValue::Null,
             Expr::Index(_, _) => IRValue::Null,
             Expr::EnumVariant(_, _, _) => IRValue::Null,

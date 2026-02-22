@@ -1,0 +1,19 @@
+// Teste de tipos primitivos e operações básicas
+fn main() {
+    let a: i64 = 10;
+    let b: i64 = 20;
+    
+    let soma = a + b;
+    let sub = a - b;
+    let mult = a * b;
+    let div = b / a;
+    let mod_ = b % a;
+    
+    println("a = {}", a);
+    println("b = {}", b);
+    println("a + b = {}", soma);
+    println("a - b = {}", sub);
+    println("a * b = {}", mult);
+    println("b / a = {}", div);
+    println("b % a = {}", mod_);
+}

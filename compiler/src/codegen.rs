@@ -128,23 +128,117 @@ impl CodeGen {
         self.generate_instruction_with_name(op, "result_name");
     }
 
+    fn is_float_value(val: &IRValue) -> bool {
+        match val {
+            IRValue::Constant(IRConstant::Float(_)) => true,
+            _ => false,
+        }
+    }
+
+    #[allow(dead_code)]
     fn get_value_for_binop(&mut self, val: &IRValue) -> String {
+        self.get_value_for_binop_typed(val, false)
+    }
+
+    fn get_value_for_binop_typed(&mut self, val: &IRValue, expect_float: bool) -> String {
         match val {
             IRValue::Local(name) => {
                 let load_reg = self.new_result_name();
                 let mut line = String::from("  %");
                 line.push_str(&load_reg);
-                line.push_str(" = load i64, ptr %");
+                if expect_float {
+                    line.push_str(" = load double, ptr %");
+                } else {
+                    line.push_str(" = load i64, ptr %");
+                }
                 line.push_str(name);
                 self.add(&line);
                 format!("%{}", load_reg)
             }
+            IRValue::Constant(IRConstant::Float(_)) => self.constant_to_string(val),
             _ => self.value_to_string(val),
         }
     }
 
     fn generate_instruction_with_name(&mut self, op: &IROp, result_name_name: &str) {
+        // Check if operands are floats
+        let is_float_op = match op {
+            IROp::Add(l, r)
+            | IROp::Sub(l, r)
+            | IROp::Mul(l, r)
+            | IROp::Div(l, r)
+            | IROp::FAdd(l, r)
+            | IROp::FSub(l, r)
+            | IROp::FMul(l, r)
+            | IROp::FDiv(l, r) => Self::is_float_value(l) || Self::is_float_value(r),
+            _ => false,
+        };
+
         match op {
+            IROp::FAdd(l, r) => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fadd double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::FSub(l, r) => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fsub double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::FMul(l, r) => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fmul double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::FDiv(l, r) => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fdiv double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::Add(l, r) if is_float_op => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fadd double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::Sub(l, r) if is_float_op => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fsub double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::Mul(l, r) if is_float_op => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fmul double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
+            IROp::Div(l, r) if is_float_op => {
+                let l_str = self.get_value_for_binop_typed(l, true);
+                let r_str = self.get_value_for_binop_typed(r, true);
+                self.add(&format!(
+                    "  %{} = fdiv double {}, {}",
+                    result_name_name, l_str, r_str
+                ));
+            }
             IROp::Add(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
@@ -259,17 +353,28 @@ impl CodeGen {
                 ));
             }
             IROp::Load(ptr) => {
+                // Check if this might be a float load
+                // For now, default to i64
                 self.add(&format!(
                     "  %result_name = load i64, ptr {}",
                     self.value_to_string(ptr)
                 ));
             }
             IROp::Store(val, ptr) => {
-                self.add(&format!(
-                    "  store i64 {}, ptr {}",
-                    self.value_to_string(val),
-                    self.value_to_string(ptr)
-                ));
+                let is_float = Self::is_float_value(val);
+                if is_float {
+                    self.add(&format!(
+                        "  store double {}, ptr {}",
+                        self.value_to_string(val),
+                        self.value_to_string(ptr)
+                    ));
+                } else {
+                    self.add(&format!(
+                        "  store i64 {}, ptr {}",
+                        self.value_to_string(val),
+                        self.value_to_string(ptr)
+                    ));
+                }
             }
             IROp::Br(label) => {
                 self.add(&format!("  br label %{}", label));
