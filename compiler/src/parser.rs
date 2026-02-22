@@ -1698,6 +1698,14 @@ impl Parser {
 
         self.consume(TokenType::Pipe, "Esperado '|'")?;
 
+        // Optional return type annotation
+        let return_type = if self.check(TokenType::Arrow) {
+            self.advance();
+            Some(self.type_()?)
+        } else {
+            None
+        };
+
         // Support both block body { ... } and expression body
         let body = if self.check(TokenType::LBrace) {
             self.block()?
@@ -1710,7 +1718,7 @@ impl Parser {
         Ok(ASTNode::Expr(Expr::Closure(Closure {
             params,
             body,
-            return_type: None,
+            return_type,
         })))
     }
 }
