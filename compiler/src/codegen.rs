@@ -23,7 +23,7 @@ impl CodeGen {
         }
     }
 
-    fn new_result_name_name(&mut self) -> String {
+    fn new_result_name(&mut self) -> String {
         self.result_name_counter += 1;
         format!("r{}", self.result_name_counter - 1)
     }
@@ -131,7 +131,7 @@ impl CodeGen {
     fn get_value_for_binop(&mut self, val: &IRValue) -> String {
         match val {
             IRValue::Local(name) => {
-                let load_reg = self.new_result_name_name();
+                let load_reg = self.new_result_name();
                 let mut line = String::from("  %");
                 line.push_str(&load_reg);
                 line.push_str(" = load i64, ptr %");
@@ -303,9 +303,9 @@ impl CodeGen {
 
                             if is_var {
                                 // Generate load for variable
-                                let load_reg = self.new_result_name_name();
-                                self.add(&format!("  {} = load i64, ptr %{}", load_reg, s));
-                                processed_args.push(format!("i64 {}", load_reg));
+                                let load_reg = self.new_result_name();
+                                self.add(&format!("  %{} = load i64, ptr %{}", load_reg, s));
+                                processed_args.push(format!("i64 %{}", load_reg));
                             } else {
                                 processed_args.push(format!("i64 %{}", s));
                             }
@@ -322,7 +322,7 @@ impl CodeGen {
                     ("i64".to_string(), name.clone())
                 };
 
-                let result_name_name = self.new_result_name_name();
+                let result_name_name = self.new_result_name();
 
                 if return_type == "void" {
                     self.add(&format!(
@@ -333,7 +333,7 @@ impl CodeGen {
                     ));
                 } else {
                     self.add(&format!(
-                        "  {} = call {} @{}({})",
+                        "  %{} = call {} @{}({})",
                         result_name_name,
                         return_type,
                         func_name,

@@ -40,22 +40,22 @@ entry:
   %tmp.13 = srem i64 %r6, %r7
   %div = alloca i64
   store i64 %tmp.13, ptr %div
-  r8 = load i64, ptr %x
-  r9 = call i32 @printf(ptr @str.0, i64 r8)
-  r10 = load i64, ptr %y
-  r11 = call i32 @printf(ptr @str.1, i64 r10)
-  r12 = load i64, ptr %soma
-  r13 = call i32 @printf(ptr @str.2, i64 r12)
-  r14 = load i64, ptr %sub
-  r15 = call i32 @printf(ptr @str.3, i64 r14)
-  r16 = load i64, ptr %mult
-  r17 = call i32 @printf(ptr @str.4, i64 r16)
-  r18 = load i64, ptr %div
-  r19 = call i32 @printf(ptr @str.5, i64 r18)
+  %r8 = load i64, ptr %x
+  %r9 = call i32 @printf(ptr @str.0, i64 %r8)
+  %r10 = load i64, ptr %y
+  %r11 = call i32 @printf(ptr @str.1, i64 %r10)
+  %r12 = load i64, ptr %soma
+  %r13 = call i32 @printf(ptr @str.2, i64 %r12)
+  %r14 = load i64, ptr %sub
+  %r15 = call i32 @printf(ptr @str.3, i64 %r14)
+  %r16 = load i64, ptr %mult
+  %r17 = call i32 @printf(ptr @str.4, i64 %r16)
+  %r18 = load i64, ptr %div
+  %r19 = call i32 @printf(ptr @str.5, i64 %r18)
   %i = alloca i64
   store i64 0, ptr %i
-  r20 = load i64, ptr %i
-  r21 = call i32 @printf(ptr @str.6, i64 r20)
+  %r20 = load i64, ptr %i
+  %r21 = call i32 @printf(ptr @str.6, i64 %r20)
   ret void
 }
 
