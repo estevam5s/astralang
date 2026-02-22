@@ -58,6 +58,22 @@ impl CodeGen {
             self.add("");
         }
 
+        // Generate global variables
+        for (name, value) in &ir.globals {
+            let const_str = match value {
+                IRConstant::Int(n) => format!("i64 {}", n),
+                IRConstant::Float(f) => format!("double {}", f),
+                IRConstant::Bool(b) => format!("i1 {}", if *b { 1 } else { 0 }),
+                IRConstant::String(s) => format!("@.str{}", s),
+                IRConstant::Null => "i64 0".to_string(),
+            };
+            self.add(&format!("@{} = global {}", name, const_str));
+        }
+
+        if !ir.globals.is_empty() {
+            self.add("");
+        }
+
         // External declarations for runtime functions
         self.add("declare i32 @printf(ptr noundef, ...)");
         self.add("declare void @exit(i32)");

@@ -381,6 +381,11 @@ impl TypeChecker {
                     self.collect_declarations(&ASTNode::Function(method.clone()))?;
                 }
             }
+            ASTNode::Static(decl) => {
+                self.env
+                    .types
+                    .insert(decl.name.clone(), decl.var_type.clone());
+            }
             _ => {}
         }
         Ok(())
