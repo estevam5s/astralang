@@ -132,7 +132,11 @@ impl CodeGen {
         match val {
             IRValue::Local(name) => {
                 let load_reg = self.new_result_name();
-                self.add(&format!("  %{} = load i64, ptr %{}", load_reg, name));
+                let mut line = String::from("  %");
+                line.push_str(&load_reg);
+                line.push_str(" = load i64, ptr %");
+                line.push_str(name);
+                self.add(&line);
                 load_reg
             }
             _ => self.value_to_string(val),
