@@ -22,7 +22,7 @@ entry:
   store i64 20, ptr %y
   %r0 = load i64, ptr %x
   %r1 = load i64, ptr %y
-  %tmp.4 = sub i64 %r0, %r1
+  %tmp.4 = add i64 %r0, %r1
   %soma = alloca i64
   store i64 %tmp.4, ptr %soma
   %r2 = load i64, ptr %x
@@ -32,12 +32,12 @@ entry:
   store i64 %tmp.7, ptr %sub
   %r4 = load i64, ptr %x
   %r5 = load i64, ptr %y
-  %tmp.10 = srem i64 %r4, %r5
+  %tmp.10 = mul i64 %r4, %r5
   %mult = alloca i64
   store i64 %tmp.10, ptr %mult
   %r6 = load i64, ptr %y
   %r7 = load i64, ptr %x
-  %tmp.13 = srem i64 %r6, %r7
+  %tmp.13 = sdiv i64 %r6, %r7
   %div = alloca i64
   store i64 %tmp.13, ptr %div
   %r8 = load i64, ptr %x

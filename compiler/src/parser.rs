@@ -1206,7 +1206,7 @@ impl Parser {
         let mut expr = self.and()?;
 
         while self.check(TokenType::OrOr) {
-            self.advance();
+            let _ = self.advance();
             let right = Box::new(self.and()?);
             expr = ASTNode::Expr(Expr::Binary(BinaryOp::Or, Box::new(expr), right));
         }
@@ -1218,7 +1218,7 @@ impl Parser {
         let mut expr = self.equality()?;
 
         while self.check(TokenType::AndAnd) {
-            self.advance();
+            let _ = self.advance();
             let right = Box::new(self.equality()?);
             expr = ASTNode::Expr(Expr::Binary(BinaryOp::And, Box::new(expr), right));
         }
@@ -1230,9 +1230,9 @@ impl Parser {
         let mut expr = self.comparison()?;
 
         while self.check_any(&[TokenType::EqualEqual, TokenType::ExclamationEqual]) {
-            self.advance();
+            let op_token = self.advance();
             let right = Box::new(self.comparison()?);
-            let binop = if self.previous().type_ == TokenType::EqualEqual {
+            let binop = if op_token.type_ == TokenType::EqualEqual {
                 BinaryOp::Equal
             } else {
                 BinaryOp::NotEqual
@@ -1252,9 +1252,9 @@ impl Parser {
             TokenType::LessEqual,
             TokenType::GreaterEqual,
         ]) {
-            self.advance();
+            let op_token = self.advance();
             let right = Box::new(self.addition()?);
-            let binop = match self.previous().type_ {
+            let binop = match op_token.type_ {
                 TokenType::Less => BinaryOp::Less,
                 TokenType::Greater => BinaryOp::Greater,
                 TokenType::LessEqual => BinaryOp::LessEq,
@@ -1271,9 +1271,9 @@ impl Parser {
         let mut expr = self.multiplication()?;
 
         while self.check_any(&[TokenType::Plus, TokenType::Minus]) {
-            self.advance();
+            let op_token = self.advance();
             let right = Box::new(self.multiplication()?);
-            let binop = if self.previous().type_ == TokenType::Plus {
+            let binop = if op_token.type_ == TokenType::Plus {
                 BinaryOp::Add
             } else {
                 BinaryOp::Sub
@@ -1288,9 +1288,9 @@ impl Parser {
         let mut expr = self.unary()?;
 
         while self.check_any(&[TokenType::Star, TokenType::Slash, TokenType::Percent]) {
-            self.advance();
+            let op_token = self.advance();
             let right = Box::new(self.unary()?);
-            let binop = match self.previous().type_ {
+            let binop = match op_token.type_ {
                 TokenType::Star => BinaryOp::Mul,
                 TokenType::Slash => BinaryOp::Div,
                 _ => BinaryOp::Mod,
