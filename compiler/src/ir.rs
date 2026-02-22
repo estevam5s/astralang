@@ -504,8 +504,22 @@ impl IRGenerator {
                 let _ = self.get_operand_value(tuple_expr, block);
                 IRValue::Local(format!("tuple_idx_{}", index))
             }
-            Expr::ArrayLiteral(_) => IRValue::Null,
-            Expr::Index(_, _) => IRValue::Null,
+            Expr::ArrayLiteral(elements) => {
+                // For array literals, evaluate each element
+                let mut last_value = IRValue::Constant(IRConstant::Int(0));
+                for elem in elements.iter() {
+                    last_value = self.get_operand_value(elem, block);
+                }
+                // Return the last value (simplification)
+                last_value
+            }
+            Expr::Index(obj, index_expr) => {
+                // Array/slice indexing - evaluate both
+                let _ = self.get_operand_value(obj, block);
+                let index_val = self.get_operand_value(index_expr, block);
+                // Return the index value (simplification)
+                index_val
+            }
             Expr::EnumVariant(_, _, _) => IRValue::Null,
             Expr::Try(_, _, _) => IRValue::Null,
             Expr::Throw(_) => IRValue::Null,

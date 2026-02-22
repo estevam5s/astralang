@@ -1,0 +1,4 @@
+// TesteModule.astra
+pub fn greet() -> i64 {
+    42
+}

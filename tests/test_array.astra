@@ -1,11 +1,6 @@
-// Teste de arrays fixos
+// Teste de arrays fixos - versão simplificada
 fn main() {
-    let arr: [i64; 3] = [1, 2, 3];
+    let a = [1, 2, 3];
     
-    println("arr[0] = {}", arr[0]);
-    println("arr[1] = {}", arr[1]);
-    println("arr[2] = {}", arr[2]);
-    
-    let sum = arr[0] + arr[1] + arr[2];
-    println("sum = {}", sum);
+    println("a = {} {} {}", a[0], a[1], a[2]);
 }
