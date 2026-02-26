@@ -4,6 +4,7 @@
 
 use crate::ir::{IRConstant, IRFunction, IRModule, IROp, IRValue};
 use crate::CompileError;
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -12,6 +13,7 @@ pub struct CodeGen {
     output: String,
     indent: usize,
     result_name_counter: usize,
+    var_types: HashMap<String, String>,
 }
 
 impl CodeGen {
@@ -20,6 +22,7 @@ impl CodeGen {
             output: String::new(),
             indent: 0,
             result_name_counter: 0,
+            var_types: HashMap::new(),
         }
     }
 
@@ -151,6 +154,62 @@ impl CodeGen {
         }
     }
 
+    fn is_float_value_with_type(&self, val: &IRValue, var_types: &HashMap<String, String>) -> bool {
+        match val {
+            IRValue::Constant(IRConstant::Float(_)) => true,
+            IRValue::Local(name) => {
+                if let Some(ty) = var_types.get(name) {
+                    ty == "double" || ty == "float"
+                } else if name.starts_with("tmp.") {
+                    false
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        }
+    }
+
+    fn is_float_pointer(&self, ptr: &IRValue, var_types: &HashMap<String, String>) -> bool {
+        match ptr {
+            IRValue::Local(name) => {
+                if let Some(ty) = var_types.get(name) {
+                    ty == "double" || ty == "float"
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        }
+    }
+
+    fn is_pointer_value(&self, val: &IRValue, var_types: &HashMap<String, String>) -> bool {
+        match val {
+            IRValue::Global(name) if name.starts_with("str.") => true,
+            IRValue::Local(name) => {
+                if let Some(ty) = var_types.get(name) {
+                    ty.contains("*")
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        }
+    }
+
+    fn is_pointer_pointer(&self, ptr: &IRValue, var_types: &HashMap<String, String>) -> bool {
+        match ptr {
+            IRValue::Local(name) => {
+                if let Some(ty) = var_types.get(name) {
+                    ty.contains("*")
+                } else {
+                    false
+                }
+            }
+            _ => false,
+        }
+    }
+
     #[allow(dead_code)]
     fn get_value_for_binop(&mut self, val: &IRValue) -> String {
         self.get_value_for_binop_typed(val, false)
@@ -159,17 +218,28 @@ impl CodeGen {
     fn get_value_for_binop_typed(&mut self, val: &IRValue, expect_float: bool) -> String {
         match val {
             IRValue::Local(name) => {
-                let load_reg = self.new_result_name();
-                let mut line = String::from("  %");
-                line.push_str(&load_reg);
-                if expect_float {
-                    line.push_str(" = load double, ptr %");
+                // Only load if it's a named variable (allocated)
+                // Temporaries like tmp.X, call.X, rX are values, not pointers
+                let is_temporary =
+                    name.starts_with("tmp.") || name.starts_with("call.") || name.starts_with("r");
+
+                if is_temporary {
+                    // It's a temporary value - use directly
+                    format!("%{}", name)
                 } else {
-                    line.push_str(" = load i64, ptr %");
+                    // It's a named variable - need to load
+                    let load_reg = self.new_result_name();
+                    let mut line = String::from("  %");
+                    line.push_str(&load_reg);
+                    if expect_float {
+                        line.push_str(" = load double, ptr %");
+                    } else {
+                        line.push_str(" = load i64, ptr %");
+                    }
+                    line.push_str(name);
+                    self.add(&line);
+                    format!("%{}", load_reg)
                 }
-                line.push_str(name);
-                self.add(&line);
-                format!("%{}", load_reg)
             }
             IRValue::Constant(IRConstant::Float(_)) => self.constant_to_string(val),
             _ => self.value_to_string(val),
@@ -369,18 +439,57 @@ impl CodeGen {
                 ));
             }
             IROp::Load(ptr) => {
-                // Check if this might be a float load
-                // For now, default to i64
-                self.add(&format!(
-                    "  %result_name = load i64, ptr {}",
-                    self.value_to_string(ptr)
-                ));
+                let is_float = match ptr {
+                    IRValue::Local(name) => {
+                        if let Some(ty) = self.var_types.get(name) {
+                            ty == "double" || ty == "float"
+                        } else {
+                            false
+                        }
+                    }
+                    _ => false,
+                };
+                let is_pointer = match ptr {
+                    IRValue::Local(name) => {
+                        if let Some(ty) = self.var_types.get(name) {
+                            ty.contains("*")
+                        } else {
+                            false
+                        }
+                    }
+                    _ => false,
+                };
+                if is_float {
+                    self.add(&format!(
+                        "  %result_name = load double, ptr {}",
+                        self.value_to_string(ptr)
+                    ));
+                } else if is_pointer {
+                    self.add(&format!(
+                        "  %result_name = load ptr, ptr {}",
+                        self.value_to_string(ptr)
+                    ));
+                } else {
+                    self.add(&format!(
+                        "  %result_name = load i64, ptr {}",
+                        self.value_to_string(ptr)
+                    ));
+                }
             }
             IROp::Store(val, ptr) => {
-                let is_float = Self::is_float_value(val);
+                let is_float = self.is_float_value_with_type(val, &self.var_types)
+                    || self.is_float_pointer(ptr, &self.var_types);
+                let is_pointer = self.is_pointer_value(val, &self.var_types)
+                    || self.is_pointer_pointer(ptr, &self.var_types);
                 if is_float {
                     self.add(&format!(
                         "  store double {}, ptr {}",
+                        self.value_to_string(val),
+                        self.value_to_string(ptr)
+                    ));
+                } else if is_pointer {
+                    self.add(&format!(
+                        "  store ptr {}, ptr {}",
                         self.value_to_string(val),
                         self.value_to_string(ptr)
                     ));
@@ -417,17 +526,30 @@ impl CodeGen {
                             }
                         }
                         IRValue::Local(s) => {
-                            // Check if it looks like a variable (starts with letter, not r)
-                            let is_var =
+                            // Only load if it's a named variable (not a temporary)
+                            // Named variables: starts with letter and is in var_types
+                            // Temporaries: tmp.X, call.X, load.X - these are values, not pointers
+                            let is_named_var =
                                 s.chars().next().map(|c| c.is_alphabetic()).unwrap_or(false)
-                                    && !s.starts_with("r");
+                                    && (s.starts_with("load.") || self.var_types.contains_key(s));
 
-                            if is_var {
-                                // Generate load for variable
+                            if is_named_var {
+                                // Generate load for named variable
                                 let load_reg = self.new_result_name();
-                                self.add(&format!("  %{} = load i64, ptr %{}", load_reg, s));
-                                processed_args.push(format!("i64 %{}", load_reg));
+                                let is_float = self
+                                    .var_types
+                                    .get(s)
+                                    .map(|t| t == "double" || t == "float")
+                                    .unwrap_or(false);
+                                if is_float {
+                                    self.add(&format!("  %{} = load double, ptr %{}", load_reg, s));
+                                    processed_args.push(format!("double %{}", load_reg));
+                                } else {
+                                    self.add(&format!("  %{} = load i64, ptr %{}", load_reg, s));
+                                    processed_args.push(format!("i64 %{}", load_reg));
+                                }
                             } else {
+                                // It's a temporary value (tmp.X, call.X, etc.) - use directly
                                 processed_args.push(format!("i64 %{}", s));
                             }
                         }
@@ -465,6 +587,8 @@ impl CodeGen {
             IROp::Alloca(ty) => {
                 let ty_str = self.llvm_type(ty);
                 self.add(&format!("  %{} = alloca {}", result_name_name, ty_str));
+                // Store the type for this variable
+                self.var_types.insert(result_name_name.to_string(), ty_str);
             }
             IROp::CondBr(cond, then_label, else_label) => {
                 self.add(&format!(

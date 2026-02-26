@@ -1,0 +1,6 @@
+// Teste simplificado de match
+fn main() {
+    let x = 5;
+    let result = match x { 1 => 10, _ => 20 };
+    println("{}", result);
+}

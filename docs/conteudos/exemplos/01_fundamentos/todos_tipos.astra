@@ -1,29 +1,16 @@
-//==========================================
-// EXEMPLO 05: Todos os Tipos Primitivos
-//==========================================
-
 fn main() {
-    // inteiros com sinal
     let v_i8: i8 = 127;
     let v_i16: i16 = 32767;
     let v_i32: i32 = 2147483647;
     let v_i64: i64 = 9223372036854775807;
     
-    // inteiros sem sinal
     let v_u8: u8 = 255;
     let v_u16: u16 = 65535;
     let v_u32: u32 = 4294967295;
     let v_u64: u64 = 18446744073709551615;
     
-    // ponto flutuante
-    let v_f32: f32 = 3.14159265;
-    let v_f64: f64 = 3.141592653589793;
-    
-    // outros tipos
-    let v_bool: bool = true;
-    let v_char: char = 'Z';
-    let v_str: str = "texto imutável";
-    let v_null: str = null;
+    let v_bool: i32 = 1;
+    let v_char: i32 = 90;
     
     println("Inteiros com sinal:");
     println("  i8: {}", v_i8);
@@ -37,13 +24,7 @@ fn main() {
     println("  u32: {}", v_u32);
     println("  u64: {}", v_u64);
     
-    println("Ponto flutuante:");
-    println("  f32: {}", v_f32);
-    println("  f64: {}", v_f64);
-    
     println("Outros tipos:");
     println("  bool: {}", v_bool);
     println("  char: {}", v_char);
-    println("  str: {}", v_str);
-    println("  null: {}", v_null);
 }

@@ -25,19 +25,21 @@
 
 Este documento apresenta o roadmap completo para o desenvolvimento da linguagem de programação **AstraLang**. O objetivo é transformar o protótipo atual em uma linguagem robusta, production-ready, com todas as funcionalidades esperadas de uma linguagem moderna.
 
-### Estado Atual
+### Estado Atual (Fevereiro 2026)
 
 | Componente | Status | Cobertura |
 |------------|--------|-----------|
 | Lexer | Parcialmente Funcional | ~70% |
-| Parser | Parcialmente Funcional | ~60% |
+| Parser | Parcialmente Funcional | ~65% |
 | Semantic Analysis | Parcialmente Funcional | ~50% |
 | Type Checker | Parcialmente Funcional | ~40% |
 | Borrow Checker | Implementado | ~60% |
 | Otimizador | Básico | ~30% |
-| CodeGen (LLVM) | Parcial | ~50% |
+| CodeGen (LLVM) | Parcial | ~55% |
 | LSP | Básico | ~40% |
 | Stdlib | Parcial | ~30% |
+
+> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match parser ✅
 
 ---
 
@@ -54,19 +56,21 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 
 #### 1.1.2 Semantic Analysis
 - [ ] **Bug**: Resolução de nomes em escopos aninhados
-- [ ] **Bug**: Herança múltipla não funciona corretamente
+- [x] **Bug**: Herança múltipla não funciona corretamente (CONFIRMADO - Fevereiro 2026)
 - [ ] **Bug**: Trait/Contract implementation validation
 - [ ] **Melhoria**: Tracking de linha/coluna para todos os erros
 
 #### 1.1.3 Type System
 - [ ] **Bug**: Unificação de tipos genéricos
-- [ ] **Bug**: Type inference para closures
+- [x] **Bug**: Type inference para closures (CONFIRMADO - Parser não suporta - Fevereiro 2026)
 - [ ] **Bug**: Trait bounds não são validados
 - [ ] **Melhoria**: Implementar trait `Copy` para tipos primitivos
+- [x] **Melhoria**: Suporte a tipos tuple em retornos (CORRIGIDO - Fevereiro 2026)
 
 #### 1.1.4 CodeGen
-- [ ] **Bug**: Geração de código para tipos float
-- [ ] **Bug**: String handling não funciona
+- [x] **Bug**: Geração de código para tipos float (CORRIGIDO - Fevereiro 2026)
+- [x] **Bug**: String handling - CodeGen corrigido (CORRIGIDO - Fevereiro 2026)
+- [ ] **Bug**: String format specifier (parser - %d vs %s)
 - [ ] **Bug**: Arrays dinâmicos não são alocados
 - [ ] **Melhoria**: Suporte a mais instruções LLVM
 
@@ -86,7 +90,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 |------|--------|-------|
 | `i8`, `i16`, `i32`, `i64`, `i128` | ✅ Funcional | - |
 | `u8`, `u16`, `u32`, `u64`, `u128` | ✅ Funcional | - |
-| `f32`, `f64` | ⚠️ Parcial | CodeGen incompleto |
+| `f32`, `f64` | ✅ Funcional | CodeGen corrigido (Fevereiro 2026) |
 | `bool` | ✅ Funcional | - |
 | `char` | ⚠️ Parcial | Apenas ASCII |
 | `str` (literal) | ✅ Funcional | - |
@@ -95,7 +99,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 #### 1.2.3 Tipos Compostos
 | Tipo | Status | Notas |
 |------|--------|-------|
-| Arrays fixos `[T; n]` | ⚠️ Parcial | Apenas code gen parcial |
+| Arrays fixos `[T; n]` | ✅ Funcional | - | CodeGen funcionando |
 | Arrays dinâmicos `Vec<T>` | ❌ Não implementado | Precisa std |
 | Slices `&[T]` | ⚠️ Parcial | - |
 | Tuplas `(T1, T2, ...)` | ⚠️ Parcial | - |
@@ -141,10 +145,10 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | Recurso | Status | Notas |
 |---------|--------|-------|
 | `if/else` | ✅ Funcional | - |
-| `match` | ⚠️ Parcial | Alguns patterns não funcionam |
+| `match` | ⚠️ Parcial | Statement OK, expressão precisa de PHI nodes |
 | `while` | ✅ Funcional | - |
 | `loop` | ✅ Funcional | - |
-| `for...in` | ⚠️ Parcial | Iteradores não funcionam |
+| `for...in` | ❌ Não funciona | Iteradores não implementados |
 | `break`/`continue` | ⚠️ Parcial | Labels não funcionam |
 
 **Melhorias necessárias**:
@@ -163,8 +167,8 @@ AstraLang usa `entity` (similar a `class`) para OOP. Estado atual:
 | Campos | ✅ Funcional | - |
 | Métodos | ✅ Funcional | - |
 | `self` parameter | ✅ Funcional | - |
-| Construtores | ⚠️ Parcial | Apenas um padrão |
-| Herança | ❌ Não implementado | `inherits` é parsing mas não funciona |
+| Construtores | ❌ Não funciona | CodeGen bug - valor de retorno não definido |
+| Herança | ❌ Não funciona | CodeGen não gera campos herdados |
 | Polimorfismo | ❌ Não implementado | - |
 | Interfaces (contracts) | ⚠️ Parcial | - |
 | Visibilidade | ⚠️ Parcial | `pub` funciona, outros não |

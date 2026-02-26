@@ -1,0 +1,27 @@
+// Teste de herança
+entity Animal {
+    name: String;
+    
+    fn new(name: String) -> Self {
+        Self { name }
+    }
+    
+    fn speak() {
+        println("Animal speaks");
+    }
+}
+
+entity Dog inherits Animal {
+    fn new(name: String) -> Self {
+        Self { name }
+    }
+    
+    fn bark() {
+        println("Woof!");
+    }
+}
+
+fn main() {
+    let dog = Dog.new("Rex");
+    dog.bark();
+}

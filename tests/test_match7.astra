@@ -1,0 +1,8 @@
+// Teste mínimo - só match como statement
+fn main() {
+    let x = 5;
+    match x {
+        1 => (),
+        _ => ()
+    };
+}

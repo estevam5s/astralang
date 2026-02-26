@@ -22,35 +22,35 @@ entry:
   %r0 = load double, ptr %a
   %r1 = load double, ptr %b
   %tmp.4 = fadd double %r0, %r1
-  %soma = alloca i64
-  store i64 %tmp.4, ptr %soma
+  %soma = alloca double
+  store double %tmp.4, ptr %soma
   %r2 = load double, ptr %a
   %r3 = load double, ptr %b
   %tmp.7 = fsub double %r2, %r3
-  %sub = alloca i64
-  store i64 %tmp.7, ptr %sub
+  %sub = alloca double
+  store double %tmp.7, ptr %sub
   %r4 = load double, ptr %a
   %r5 = load double, ptr %b
   %tmp.10 = fmul double %r4, %r5
-  %mult = alloca i64
-  store i64 %tmp.10, ptr %mult
+  %mult = alloca double
+  store double %tmp.10, ptr %mult
   %r6 = load double, ptr %a
   %r7 = load double, ptr %b
   %tmp.13 = fdiv double %r6, %r7
-  %div = alloca i64
-  store i64 %tmp.13, ptr %div
-  %r8 = load i64, ptr %a
-  %r9 = call i32 @printf(ptr @str.0, i64 %r8)
-  %r10 = load i64, ptr %b
-  %r11 = call i32 @printf(ptr @str.1, i64 %r10)
-  %r12 = load i64, ptr %soma
-  %r13 = call i32 @printf(ptr @str.2, i64 %r12)
-  %r14 = load i64, ptr %sub
-  %r15 = call i32 @printf(ptr @str.3, i64 %r14)
-  %r16 = load i64, ptr %mult
-  %r17 = call i32 @printf(ptr @str.4, i64 %r16)
-  %r18 = load i64, ptr %div
-  %r19 = call i32 @printf(ptr @str.5, i64 %r18)
+  %div = alloca double
+  store double %tmp.13, ptr %div
+  %r8 = load double, ptr %a
+  %r9 = call i32 @printf(ptr @str.0, double %r8)
+  %r10 = load double, ptr %b
+  %r11 = call i32 @printf(ptr @str.1, double %r10)
+  %r12 = load double, ptr %soma
+  %r13 = call i32 @printf(ptr @str.2, double %r12)
+  %r14 = load double, ptr %sub
+  %r15 = call i32 @printf(ptr @str.3, double %r14)
+  %r16 = load double, ptr %mult
+  %r17 = call i32 @printf(ptr @str.4, double %r16)
+  %r18 = load double, ptr %div
+  %r19 = call i32 @printf(ptr @str.5, double %r18)
   ret void
 }
 

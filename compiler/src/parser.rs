@@ -175,6 +175,18 @@ impl Parser {
 
         self.consume(TokenType::Equal, "Esperado '=' após nome da variável")?;
 
+        // Handle match expression specially
+        if self.check(TokenType::KwMatch) {
+            let match_node = self.match_expression()?;
+            self.consume(TokenType::Semicolon, "Esperado ';' após expressão")?;
+            return Ok(ASTNode::Let {
+                name: name_token.lexeme,
+                value: Box::new(match_node),
+                var_type,
+                is_mut,
+            });
+        }
+
         let value = self.expression()?;
 
         self.consume(TokenType::Semicolon, "Esperado ';' após expressão")?;
@@ -390,6 +402,29 @@ impl Parser {
             // If neither, consume the bracket and return as slice
             self.consume(TokenType::RBracket, "Esperado ']' após tipo")?;
             return Ok(Type::Slice(Box::new(inner)));
+        }
+
+        // Check for tuple type: (T, U, ...)
+        if self.check(TokenType::LParen) {
+            self.advance();
+            let mut types = Vec::new();
+
+            // Handle empty tuple ()
+            if self.check(TokenType::RParen) {
+                self.advance();
+                return Ok(Type::Tuple(types));
+            }
+
+            // Parse first type
+            types.push(self.type_()?);
+
+            // Parse additional types separated by comma
+            while self.match_any(&[TokenType::Comma]) {
+                types.push(self.type_()?);
+            }
+
+            self.consume(TokenType::RParen, "Esperado ')' após tipos da tupla")?;
+            return Ok(Type::Tuple(types));
         }
 
         let base = self.base_type()?;
@@ -822,6 +857,7 @@ impl Parser {
             return self.if_statement();
         }
 
+        // Match pode ser usado como statement ou expressão
         if self.check(TokenType::KwMatch) {
             return self.match_statement();
         }
@@ -961,7 +997,8 @@ impl Parser {
     fn match_statement(&mut self) -> Result<ASTNode, CompileError> {
         let _ = self.advance();
 
-        let expr = self.expression()?;
+        // Parse the expression being matched
+        let expr = self.comparison()?;
 
         self.consume(TokenType::LBrace, "Esperado '{' após expressão do match")?;
 
@@ -984,7 +1021,10 @@ impl Parser {
         self.consume(TokenType::FatArrow, "Esperado '=>' após padrão")?;
 
         let body = self.expression()?;
-        self.consume(TokenType::Comma, "Esperado ',' após corpo do match arm")?;
+
+        if self.check(TokenType::Comma) {
+            self.advance();
+        }
 
         Ok(MatchArm {
             pattern,
@@ -1240,10 +1280,38 @@ impl Parser {
     }
 
     fn expression(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check(TokenType::KwMatch) {
+            return self.match_expression();
+        }
         self.ternary()
     }
 
+    fn match_expression(&mut self) -> Result<ASTNode, CompileError> {
+        let _ = self.advance();
+
+        // Parse the expression being matched
+        let expr = self.comparison()?;
+
+        self.consume(TokenType::LBrace, "Esperado '{' após expressão do match")?;
+
+        let mut arms = Vec::new();
+        while !self.check(TokenType::RBrace) && !self.is_at_end() {
+            arms.push(self.match_arm()?);
+        }
+
+        self.consume(TokenType::RBrace, "Esperado '}' no final do match")?;
+
+        Ok(ASTNode::Match(MatchStmt {
+            expr: Box::new(expr),
+            arms,
+        }))
+    }
+
     fn ternary(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check(TokenType::KwMatch) {
+            return self.match_expression();
+        }
+
         let expr = self.or()?;
 
         if self.check(TokenType::Question) {
@@ -1258,6 +1326,10 @@ impl Parser {
     }
 
     fn or(&mut self) -> Result<ASTNode, CompileError> {
+        if self.check(TokenType::KwMatch) {
+            return self.match_expression();
+        }
+
         let mut expr = self.and()?;
 
         while self.check(TokenType::OrOr) {
@@ -1527,6 +1599,11 @@ impl Parser {
     }
 
     fn primary(&mut self) -> Result<ASTNode, CompileError> {
+        // Match expression
+        if self.check(TokenType::KwMatch) {
+            return self.match_expression();
+        }
+
         if self.check(TokenType::Integer) {
             let t = self.advance();
             let val: i128 = t.lexeme.parse().unwrap_or(0);

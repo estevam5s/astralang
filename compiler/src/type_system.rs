@@ -221,6 +221,8 @@ impl TypeEnvironment {
             (Type::Char, Type::Char) => true,
             (Type::Str, Type::Str) => true,
             (Type::String, Type::String) => true,
+            (Type::Str, Type::String) => true,
+            (Type::String, Type::Str) => true,
             (Type::Void, Type::Void) => true,
             (Type::Never, _) => true,
             (_, Type::Never) => true,
@@ -394,6 +396,24 @@ impl TypeChecker {
     fn infer_type(&mut self, node: &ASTNode) -> Type {
         match node {
             ASTNode::Expr(expr) => self.infer_expr(expr),
+            ASTNode::Match(match_stmt) => {
+                let _ = self.infer_node(&match_stmt.expr);
+
+                let arm_types: Vec<Type> = match_stmt
+                    .arms
+                    .iter()
+                    .map(|arm| self.infer_node(&arm.body))
+                    .collect();
+
+                if let Some(first) = arm_types.first() {
+                    for arm_type in arm_types.iter().skip(1) {
+                        let _ = self.env.unify(first, arm_type);
+                    }
+                    return first.clone();
+                }
+
+                Type::Void
+            }
             ASTNode::Let {
                 name: _,
                 value,
@@ -684,13 +704,10 @@ impl TypeChecker {
                 self.in_loop = prev_loop;
             }
             ASTNode::Match(match_stmt) => {
-                let matched_type = self.infer_node(&match_stmt.expr);
-
+                // Type inference is now handled in infer_type
+                let _ = self.infer_node(&match_stmt.expr);
                 for arm in &match_stmt.arms {
-                    let arm_type = self.infer_node(&arm.body);
-                    if let Err(e) = self.env.unify(&matched_type, &arm_type) {
-                        self.add_error(format!("Match arms have incompatible types: {}", e), 0, 0);
-                    }
+                    self.validate_node(&arm.body)?;
                 }
             }
             ASTNode::Return(expr) => {

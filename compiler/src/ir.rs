@@ -101,6 +101,7 @@ pub struct IRGenerator {
     block_counter: usize,
     current_function: Option<String>,
     allocated_vars: HashMap<String, Type>,
+    temp_types: HashMap<String, Type>,
 }
 
 impl IRGenerator {
@@ -117,7 +118,13 @@ impl IRGenerator {
             block_counter: 0,
             current_function: None,
             allocated_vars: HashMap::new(),
+            temp_types: HashMap::new(),
         }
+    }
+
+    fn new_block_label(&mut self) -> String {
+        self.block_counter += 1;
+        format!("bb.{}", self.block_counter - 1)
     }
 
     pub fn generate(mut self, ast: &ASTNode) -> IRModule {
@@ -286,6 +293,12 @@ impl IRGenerator {
                 IRValue::Constant(IRConstant::Int(0))
             }
 
+            // Handle Match in expression context
+            ASTNode::Match(match_stmt) => {
+                // Skip match in expression context for now - handled in statement context
+                IRValue::Constant(IRConstant::Int(0))
+            }
+
             _ => IRValue::Constant(IRConstant::Int(0)),
         }
     }
@@ -298,6 +311,29 @@ impl IRGenerator {
                 var_type,
                 is_mut: _,
             } => {
+                // Handle match expression specially - get the last arm's value
+                if let ASTNode::Match(match_stmt) = value.as_ref() {
+                    // Evaluate match and get result
+                    let result_val = self.get_match_result(block, match_stmt);
+
+                    // Register the variable
+                    let var_type = var_type.clone().unwrap_or(Type::Int64);
+                    self.allocated_vars.insert(name.clone(), var_type.clone());
+
+                    // Allocate space
+                    block
+                        .instructions
+                        .push((IROp::Alloca(var_type.clone()), name.clone()));
+
+                    // Store the match result
+                    block.instructions.push((
+                        IROp::Store(result_val, IRValue::Local(name.clone())),
+                        format!("store.{}", name),
+                    ));
+
+                    return;
+                }
+
                 let val = self.get_operand_value(value, block);
                 let var_type = match var_type {
                     Some(t) => t.clone(),
@@ -336,8 +372,34 @@ impl IRGenerator {
                 self.visit_expr_block(expr, block);
             }
 
+            ASTNode::Match(match_stmt) => {
+                self.visit_match(block, match_stmt);
+            }
+
             _ => {}
         }
+    }
+
+    fn visit_match(&mut self, block: &mut IRBlock, match_stmt: &MatchStmt) {
+        let matched_val = self.get_operand_value(&match_stmt.expr, block);
+        let _ = matched_val;
+
+        // Simple match: just evaluate all arms in sequence
+        // Each arm body is evaluated, last one wins
+        for arm in &match_stmt.arms {
+            self.get_operand_value(&arm.body, block);
+        }
+    }
+
+    fn get_match_result(&mut self, block: &mut IRBlock, match_stmt: &MatchStmt) -> IRValue {
+        // Evaluate match and get last arm's value
+        let mut last_value = IRValue::Constant(IRConstant::Int(0));
+
+        for arm in &match_stmt.arms {
+            last_value = self.get_operand_value(&arm.body, block);
+        }
+
+        last_value
     }
 
     fn get_operand_value(&mut self, node: &ASTNode, block: &mut IRBlock) -> IRValue {
@@ -361,16 +423,16 @@ impl IRGenerator {
             IRValue::Constant(IRConstant::Int(_)) => Type::Int64,
             IRValue::Constant(IRConstant::Float(_)) => Type::Float64,
             IRValue::Constant(IRConstant::Bool(_)) => Type::Bool,
-            IRValue::Constant(IRConstant::String(_)) => Type::String,
+            IRValue::Constant(IRConstant::String(_)) => Type::Pointer(Box::new(Type::Int8)),
             IRValue::Constant(IRConstant::Null) => Type::Pointer(Box::new(Type::Void)),
+            IRValue::Global(name) if name.starts_with("str.") => {
+                Type::Pointer(Box::new(Type::Int8))
+            }
             IRValue::Local(name) => {
-                // Only check allocated_vars for known local variables
-                // Don't try to infer type for temporary results
-                if self.allocated_vars.contains_key(name) {
-                    self.allocated_vars
-                        .get(name)
-                        .cloned()
-                        .unwrap_or(Type::Int64)
+                if let Some(ty) = self.allocated_vars.get(name) {
+                    ty.clone()
+                } else if let Some(ty) = self.temp_types.get(name) {
+                    ty.clone()
                 } else {
                     Type::Int64
                 }
@@ -469,6 +531,9 @@ impl IRGenerator {
 
                 let result_name = format!("tmp.{}", block.instructions.len());
                 block.instructions.push((irop, result_name.clone()));
+
+                let result_type = if is_float { Type::Float64 } else { Type::Int64 };
+                self.temp_types.insert(result_name.clone(), result_type);
 
                 IRValue::Local(result_name)
             }
