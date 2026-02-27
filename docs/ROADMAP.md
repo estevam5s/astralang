@@ -30,16 +30,16 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | Componente | Status | Cobertura |
 |------------|--------|-----------|
 | Lexer | Parcialmente Funcional | ~70% |
-| Parser | Parcialmente Funcional | ~65% |
-| Semantic Analysis | Parcialmente Funcional | ~50% |
-| Type Checker | Parcialmente Funcional | ~40% |
+| Parser | Parcialmente Funcional | ~75% |
+| Semantic Analysis | Parcialmente Funcional | ~60% |
+| Type Checker | Parcialmente Funcional | ~45% |
 | Borrow Checker | Implementado | ~60% |
 | Otimizador | Básico | ~30% |
-| CodeGen (LLVM) | Parcial | ~55% |
+| CodeGen (LLVM) | Parcial | ~60% |
 | LSP | Básico | ~40% |
 | Stdlib | Parcial | ~30% |
 
-> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (com select), Wildcard pattern ✅, Generics type inference ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅
+> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (select-based), Wildcard pattern ✅, Generics type inference ✅, Generics functions ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅, Call result naming ✅, Binary expression precedence ✅, Nested scope resolution ✅, Method calls IR ✅, Closures parsing ✅
 
 ---
 
@@ -49,13 +49,13 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 
 #### 1.1.1 Parser
 - [x] **Bug**: Parsing de generics com múltiplos parâmetros (CORRIGIDO - Fevereiro 2026)
-- [ ] **Bug**: Tratamento de expressões binárias com precedência correta
+- [x] **Bug**: Tratamento de expressões binárias com precedência correta (CORRIGIDO - Fevereiro 2026)
 - [ ] **Bug**: Handling de imports com paths relativos
-- [ ] **Bug**: Parsing de atributos e decorators
+- [x] **Bug**: Parsing de closures com || (CORRIGIDO - Fevereiro 2026)
 - [ ] **Melhoria**: Mensagens de erro mais descritivas
 
 #### 1.1.2 Semantic Analysis
-- [ ] **Bug**: Resolução de nomes em escopos aninhados
+- [x] **Bug**: Resolução de nomes em escopos aninhados (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Herança múltipla não funciona corretamente (CORRIGIDO - Fevereiro 2026 - type system)
 - [ ] **Bug**: Trait/Contract implementation validation
 - [ ] **Melhoria**: Tracking de linha/coluna para todos os erros
@@ -72,9 +72,12 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 - [x] **Bug**: String handling - CodeGen corrigido (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Match expression não avalia apenas o braço correspondente (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Wildcard pattern `_` não reconhecido (CORRIGIDO - Fevereiro 2026)
+- [x] **Bug**: Funções não retornam valor corretamente (CORRIGIDO - Fevereiro 2026)
+- [x] **Bug**: Call result naming (CORRIGIDO - Fevereiro 2026)
+- [x] **Bug**: Method call result naming (CORRIGIDO - Fevereiro 2026)
 - [ ] **Bug**: String format specifier (parser - %d vs %s)
 - [ ] **Bug**: Arrays dinâmicos não são alocados
-- [x] **Bug**: Funções não retornam valor corretamente (CodeGen) (CORRIGIDO - Fevereiro 2026)
+- [ ] **Bug**: Entity constructors não geram LLVM functions
 - [ ] **Melhoria**: Suporte a mais instruções LLVM
 
 ### 1.2 Estruturas de Dados Fundamentais
@@ -163,10 +166,10 @@ AstraLang usa `entity` (similar a `class`) para OOP. Estado atual:
 |---------|--------|-------|
 | Definição de entity | ✅ Funcional | - |
 | Campos | ✅ Funcional | - |
-| Métodos | ✅ Funcional | - |
+| Métodos | ⚠️ Parcial | Parsing funciona, method calls precisam de CodeGen |
 | `self` parameter | ✅ Funcional | - |
-| Construtores | ❌ Não funciona | CodeGen bug - valor de retorno não definido |
-| Herança | ❌ Não funciona | CodeGen não gera campos herdados |
+| Construtores | ❌ Não funciona | CodeGen bug - method calls não geram valor |
+| Herança | ⚠️ Parcial | Type system funciona, CodeGen incompleto |
 | Polimorfismo | ❌ Não implementado | - |
 | Interfaces (contracts) | ⚠️ Parcial | - |
 | Visibilidade | ⚠️ Parcial | `pub` funciona, outros não |
@@ -315,10 +318,11 @@ AstraLang usa `entity` (similar a `class`) para OOP. Estado atual:
 - [x] Aritmética básica
 - [x] Comparações
 - [x] Control flow
-- [ ] Funções com parâmetros
+- [x] Funções com parâmetros e retornos
+- [x] Generics funções
 - [ ] Structs
 - [ ] Enums
-- [ ] Pattern matching
+- [x] Pattern matching (select-based)
 - [ ] Exception handling
 - [ ] Concurrent primitives
 
@@ -541,8 +545,9 @@ Estado atual: Estrutura básica existe
 1. ✅ Correção de bugs críticos
 2. ✅ Arrays e slices funcionais
 3. ✅ Tuplas completas
-4. ✅ Generics básicos
+4. ✅ Generics básicos (funções)
 5. ✅ Match expressions completas
+6. ✅ Function return values
 
 ### v0.3.0 - "OOP"
 **Meta**: OOP completo

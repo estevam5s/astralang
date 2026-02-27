@@ -1,0 +1,6 @@
+fn main() {
+    let x = 10;
+    let s = "hello";
+    println("x = {}", x);
+    println("s = {}", s);
+}

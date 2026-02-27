@@ -1836,7 +1836,7 @@ impl Parser {
             }
         }
 
-        if self.check(TokenType::Pipe) {
+        if self.check(TokenType::Pipe) || self.check(TokenType::OrOr) {
             return self.closure();
         }
 
@@ -1844,10 +1844,20 @@ impl Parser {
     }
 
     fn closure(&mut self) -> Result<ASTNode, CompileError> {
-        self.consume(TokenType::Pipe, "Esperado '|'")?;
+        // Handle both Pipe and OrOr (||) for closure syntax
+        // If we see OrOr, it means we have || (two pipes for empty params)
+        let mut param_count = 0;
+        if self.check(TokenType::OrOr) {
+            // Consume the OrOr and continue as if we had two pipes
+            let _ = self.advance();
+            param_count = 2; // We consumed || which represents two empty pipes
+        } else {
+            self.consume(TokenType::Pipe, "Esperado '|'")?;
+            param_count = 1;
+        }
 
         let mut params = Vec::new();
-        if !self.check(TokenType::Pipe) {
+        if !self.check(TokenType::Pipe) && !self.check(TokenType::OrOr) && param_count < 2 {
             loop {
                 let name = self.consume(TokenType::Identifier, "Esperado parâmetro")?;
                 let param_type = if self.check(TokenType::Colon) {
@@ -1868,7 +1878,14 @@ impl Parser {
             }
         }
 
-        self.consume(TokenType::Pipe, "Esperado '|'")?;
+        // Handle both Pipe and OrOr for closing the parameter list
+        if param_count < 2 {
+            if self.check(TokenType::OrOr) {
+                let _ = self.advance(); // Consume the second | of ||
+            } else {
+                self.consume(TokenType::Pipe, "Esperado '|'")?;
+            }
+        }
 
         // Optional return type annotation
         let return_type = if self.check(TokenType::Arrow) {

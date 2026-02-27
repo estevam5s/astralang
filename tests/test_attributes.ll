@@ -10,21 +10,20 @@ declare void @exit(i32)
 define i64 @fast_function (
 ) {
 entry:
-  ret void
+  ret i64 42
 }
 
 define i64 @test_something (
 ) {
 entry:
-  ret void
+  ret i64 1
 }
 
 define void @main (
 ) {
 entry:
   %r0 = call i64 @fast_function()
-  %r1 = load i64, ptr %call.0
-  %r2 = call i32 @printf(ptr @str.0, i64 %r1)
+  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
   ret void
 }
 

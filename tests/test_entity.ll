@@ -11,12 +11,13 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
+  %r0 = call i64 @Point.new(i64 10, i64 20)
   %p = alloca i64
-  store i64 %method_result, ptr %p
-  %r0 = load i64, ptr %p
-  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
-  %r2 = load i64, ptr %p
-  %r3 = call i32 @printf(ptr @str.1, i64 %r2)
+  store i64 %r0, ptr %p
+  %r1 = load i64, ptr %p
+  %r2 = call i32 @printf(ptr @str.0, i64 %r1)
+  %r3 = load i64, ptr %p
+  %r4 = call i32 @printf(ptr @str.1, i64 %r3)
   ret void
 }
 

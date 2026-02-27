@@ -775,19 +775,48 @@ impl IRGenerator {
                 // A full implementation would compute field offset
                 self.get_operand_value(obj, block)
             }
-            Expr::MethodCall(_obj, _method_name, args) => {
-                // Handle method call - evaluate arguments
+            Expr::MethodCall(obj, method_name, args) => {
+                // Handle method call - evaluate the object first
+                self.get_operand_value(obj, block);
+
+                // Evaluate arguments
+                let mut ir_args: Vec<IRValue> = Vec::new();
                 for arg in args {
-                    self.get_operand_value(arg, block);
+                    let arg_val = self.get_operand_value(arg, block);
+                    ir_args.push(arg_val);
                 }
-                IRValue::Local("method_result".to_string())
+
+                // Generate method call name (e.g., "Dog.bark")
+                let type_name = if let ASTNode::Expr(Expr::Identifier(id)) = obj.as_ref() {
+                    id.clone()
+                } else {
+                    "obj".to_string()
+                };
+                let method_call_name = format!("{}.{}", type_name, method_name);
+
+                // Generate actual call instruction with proper result name
+                let call_result_name = format!("call.{}", block.instructions.len());
+                block.instructions.push((
+                    IROp::Call(method_call_name, ir_args),
+                    call_result_name.clone(),
+                ));
+                IRValue::Local(call_result_name)
             }
             Expr::StaticCall(_obj, _type_name, args) => {
                 // Handle static method call - evaluate arguments
+                let mut ir_args: Vec<IRValue> = Vec::new();
                 for arg in args {
-                    self.get_operand_value(arg, block);
+                    let arg_val = self.get_operand_value(arg, block);
+                    ir_args.push(arg_val);
                 }
-                IRValue::Local("static_result".to_string())
+
+                // Generate static call instruction with proper result name
+                let call_result_name = format!("call.{}", block.instructions.len());
+                block.instructions.push((
+                    IROp::Call(_type_name.clone(), ir_args),
+                    call_result_name.clone(),
+                ));
+                IRValue::Local(call_result_name)
             }
             Expr::StructLiteral(_name, fields) => {
                 // Evaluate all field values

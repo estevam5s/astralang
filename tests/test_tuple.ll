@@ -12,8 +12,7 @@ define void @main (
 entry:
   %x = alloca i64
   store i64 2, ptr %x
-  %r0 = load i64, ptr %tuple_idx_0
-  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
+  %r0 = call i32 @printf(ptr @str.0, i64 %tuple_idx_0)
   ret void
 }
 

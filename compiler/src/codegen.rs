@@ -582,8 +582,8 @@ impl CodeGen {
                                     processed_args.push(format!("i64 %{}", load_reg));
                                 }
                             } else {
-                                // It's a temporary value (tmp.X, call.X, etc.) - use directly
-                                processed_args.push(format!("i64 %{}", s));
+                                // It's a temporary value (tmp.X, call.X, etc.) - use the mapped name
+                                processed_args.push(format!("i64 %{}", self.get_result_name(s)));
                             }
                         }
                         _ => {
