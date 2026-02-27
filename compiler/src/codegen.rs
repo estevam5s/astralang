@@ -368,74 +368,89 @@ impl CodeGen {
             IROp::And(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
-                self.add(&format!("  %result_name = and i64 {}, {}", l_str, r_str));
+                self.add(&format!(
+                    "  %{} = and i64 {}, {}",
+                    result_name_name, l_str, r_str
+                ));
             }
             IROp::Or(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
-                self.add(&format!("  %result_name = or i64 {}, {}", l_str, r_str));
+                self.add(&format!(
+                    "  %{} = or i64 {}, {}",
+                    result_name_name, l_str, r_str
+                ));
             }
             IROp::Xor(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
-                self.add(&format!("  %result_name = xor i64 {}, {}", l_str, r_str));
+                self.add(&format!(
+                    "  %{} = xor i64 {}, {}",
+                    result_name_name, l_str, r_str
+                ));
             }
             IROp::Shl(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
-                self.add(&format!("  %result_name = shl i64 {}, {}", l_str, r_str));
+                self.add(&format!(
+                    "  %{} = shl i64 {}, {}",
+                    result_name_name, l_str, r_str
+                ));
             }
             IROp::Shr(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
-                self.add(&format!("  %result_name = lshr i64 {}, {}", l_str, r_str));
+                self.add(&format!(
+                    "  %{} = lshr i64 {}, {}",
+                    result_name_name, l_str, r_str
+                ));
             }
             IROp::Equal(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
                 self.add(&format!(
-                    "  %result_name = icmp eq i64 {}, {}",
-                    l_str, r_str
+                    "  %{} = icmp eq i64 {}, {}",
+                    result_name_name, l_str, r_str
                 ));
             }
             IROp::NotEqual(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
                 self.add(&format!(
-                    "  %result_name = icmp ne i64 {}, {}",
-                    l_str, r_str
+                    "  %{} = icmp ne i64 {}, {}",
+                    result_name_name, l_str, r_str
                 ));
             }
             IROp::Less(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
                 self.add(&format!(
-                    "  %result_name = icmp slt i64 {}, {}",
-                    l_str, r_str
+                    "  %{} = icmp slt i64 {}, {}",
+                    result_name_name, l_str, r_str
                 ));
             }
             IROp::LessEqual(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
                 self.add(&format!(
-                    "  %result_name = icmp sle i64 {}, {}",
-                    l_str, r_str
+                    "  %{} = icmp sle i64 {}, {}",
+                    result_name_name, l_str, r_str
                 ));
             }
             IROp::Greater(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
                 self.add(&format!(
-                    "  %result_name = icmp sgt i64 {}, {}",
-                    l_str, r_str
+                    "  %{} = icmp sgt i64 {}, {}",
+                    result_name_name, l_str, r_str
                 ));
             }
             IROp::GreaterEqual(l, r) => {
                 let l_str = self.get_value_for_binop(l);
                 let r_str = self.get_value_for_binop(r);
                 self.add(&format!(
-                    "  %result_name = icmp sge i64 {}, {}",
-                    l_str, r_str
+                    "  %{} = icmp sge i64 {}, {}",
+                    result_name_name, l_str, r_str
                 ));
             }
             IROp::Load(ptr) => {
@@ -461,17 +476,20 @@ impl CodeGen {
                 };
                 if is_float {
                     self.add(&format!(
-                        "  %result_name = load double, ptr {}",
+                        "  %{} = load double, ptr {}",
+                        result_name_name,
                         self.value_to_string(ptr)
                     ));
                 } else if is_pointer {
                     self.add(&format!(
-                        "  %result_name = load ptr, ptr {}",
+                        "  %{} = load ptr, ptr {}",
+                        result_name_name,
                         self.value_to_string(ptr)
                     ));
                 } else {
                     self.add(&format!(
-                        "  %result_name = load i64, ptr {}",
+                        "  %{} = load i64, ptr {}",
+                        result_name_name,
                         self.value_to_string(ptr)
                     ));
                 }
@@ -598,54 +616,85 @@ impl CodeGen {
                     else_label
                 ));
             }
-            IROp::Phi(_) => {
-                self.add("  %result_name = phi i64 [ 0, %entry ]");
+            IROp::Phi(entries) => {
+                let mut phi_args: Vec<String> = Vec::new();
+                for (val, label) in entries {
+                    phi_args.push(format!("[ {}, %{} ]", self.value_to_string(val), label));
+                }
+                let phi_str = phi_args.join(", ");
+                self.add(&format!("  %{} = phi i64 {}", result_name_name, phi_str));
+            }
+            IROp::Select(cond, true_val, false_val) => {
+                self.add(&format!(
+                    "  %{} = select i1 {}, i64 {}, i64 {}",
+                    result_name_name,
+                    self.value_to_string(cond),
+                    self.value_to_string(true_val),
+                    self.value_to_string(false_val)
+                ));
             }
             IROp::BitCast(val, ty) => {
                 self.add(&format!(
-                    "  %result_name = bitcast {} to {}",
+                    "  %{} = bitcast {} to {}",
+                    result_name_name,
                     self.value_to_string(val),
                     self.llvm_type(ty)
                 ));
             }
             IROp::Sext(val, ty) => {
                 self.add(&format!(
-                    "  %result_name = sext {} to {}",
+                    "  %{} = sext {} to {}",
+                    result_name_name,
                     self.value_to_string(val),
                     self.llvm_type(ty)
                 ));
             }
             IROp::Zext(val, ty) => {
+                let val_str = match val {
+                    IRValue::Local(name) => {
+                        if let Some(vt) = self.var_types.get(name) {
+                            format!("{} %{}", vt, name)
+                        } else {
+                            format!("i64 %{}", name)
+                        }
+                    }
+                    _ => self.value_to_string(val),
+                };
                 self.add(&format!(
-                    "  %result_name = zext {} to {}",
-                    self.value_to_string(val),
+                    "  %{} = zext {} to {}",
+                    result_name_name,
+                    val_str,
                     self.llvm_type(ty)
                 ));
             }
             IROp::Trunc(val, ty) => {
                 self.add(&format!(
-                    "  %result_name = trunc {} to {}",
+                    "  %{} = trunc {} to {}",
+                    result_name_name,
                     self.value_to_string(val),
                     self.llvm_type(ty)
                 ));
             }
             IROp::SIToFP(val, ty) => {
                 self.add(&format!(
-                    "  %result_name = sitofp {} to {}",
+                    "  %{} = sitofp {} to {}",
+                    result_name_name,
                     self.value_to_string(val),
                     self.llvm_type(ty)
                 ));
             }
             IROp::UIToFP(val, ty) => {
                 self.add(&format!(
-                    "  %result_name = uitofp {} to {}",
+                    "  %{} = uitofp {} to {}",
+                    result_name_name,
                     self.value_to_string(val),
                     self.llvm_type(ty)
                 ));
             }
             IROp::FPToSI(val, ty) => {
                 self.add(&format!(
-                    "  %result_name = fptosi {} to {}",
+                    "  %{} = fptosi {} to {}",
+                    result_name_name,
                     self.value_to_string(val),
                     self.llvm_type(ty)
                 ));

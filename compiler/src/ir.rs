@@ -61,6 +61,7 @@ pub enum IROp {
     Call(String, Vec<IRValue>),
     // Advanced
     Phi(Vec<(IRValue, String)>),
+    Select(IRValue, IRValue, IRValue),
     BitCast(IRValue, Type),
     Sext(IRValue, Type),
     Zext(IRValue, Type),
@@ -102,6 +103,7 @@ pub struct IRGenerator {
     current_function: Option<String>,
     allocated_vars: HashMap<String, Type>,
     temp_types: HashMap<String, Type>,
+    current_blocks: Vec<IRBlock>,
 }
 
 impl IRGenerator {
@@ -119,12 +121,19 @@ impl IRGenerator {
             current_function: None,
             allocated_vars: HashMap::new(),
             temp_types: HashMap::new(),
+            current_blocks: Vec::new(),
         }
     }
 
     fn new_block_label(&mut self) -> String {
         self.block_counter += 1;
         format!("bb.{}", self.block_counter - 1)
+    }
+
+    fn add_block(&mut self, mut block: IRBlock) -> String {
+        let label = block.label.clone();
+        self.current_blocks.push(block);
+        label
     }
 
     pub fn generate(mut self, ast: &ASTNode) -> IRModule {
@@ -173,6 +182,7 @@ impl IRGenerator {
                 }
 
                 if !main_stmts.is_empty() && !has_main {
+                    self.current_blocks = Vec::new();
                     let mut main_func = IRFunction {
                         name: "_astrac_start".to_string(),
                         return_type: Type::Void,
@@ -189,11 +199,23 @@ impl IRGenerator {
                         self.visit_statement(&mut block, &stmt);
                     }
 
-                    block
+                    if !block
                         .instructions
-                        .push((IROp::Ret(None), "ret".to_string()));
+                        .iter()
+                        .any(|(op, _)| matches!(op, IROp::Ret(_)))
+                    {
+                        block
+                            .instructions
+                            .push((IROp::Ret(None), "ret".to_string()));
+                    }
                     main_func.blocks.push(block);
+
+                    for extra_block in &self.current_blocks {
+                        main_func.blocks.push(extra_block.clone());
+                    }
+
                     self.module.functions.push(main_func);
+                    self.current_blocks = Vec::new();
                 }
 
                 IRValue::Constant(IRConstant::Int(0))
@@ -202,6 +224,7 @@ impl IRGenerator {
             ASTNode::Function(func) => {
                 self.current_function = Some(func.name.clone());
                 self.block_counter = 0;
+                self.current_blocks = Vec::new();
 
                 let mut ir_func = IRFunction {
                     name: func.name.clone(),
@@ -220,23 +243,70 @@ impl IRGenerator {
                         instructions: Vec::new(),
                     };
 
+                    let mut last_expr_value: Option<IRValue> = None;
+
                     for stmt in &body.stmts {
-                        self.visit_statement(&mut block, stmt);
+                        // Check if this is the last statement and if it's an expression
+                        let is_last = stmt == body.stmts.last().unwrap();
+
+                        if is_last {
+                            if let ASTNode::Expr(e) = stmt {
+                                // This is the last expression - get its value for return
+                                let val = self.visit_expr_block(e, &mut block);
+                                if func.return_type != Type::Void {
+                                    block
+                                        .instructions
+                                        .push((IROp::Ret(Some(val)), "ret".to_string()));
+                                } else {
+                                    block
+                                        .instructions
+                                        .push((IROp::Ret(None), "ret".to_string()));
+                                }
+                                last_expr_value = Some(val);
+                            } else {
+                                self.visit_statement(&mut block, stmt);
+                            }
+                        } else {
+                            self.visit_statement(&mut block, stmt);
+                        }
                     }
 
-                    block
-                        .instructions
-                        .push((IROp::Ret(None), "ret".to_string()));
+                    if last_expr_value.is_none()
+                        && !block
+                            .instructions
+                            .iter()
+                            .any(|(op, _)| matches!(op, IROp::Ret(_)))
+                    {
+                        block
+                            .instructions
+                            .push((IROp::Ret(None), "ret".to_string()));
+                    }
                     ir_func.blocks.push(block);
+
+                    for extra_block in &self.current_blocks {
+                        ir_func.blocks.push(extra_block.clone());
+                    }
                 }
 
                 self.module.functions.push(ir_func);
                 self.current_function = None;
+                self.current_blocks = Vec::new();
                 IRValue::Constant(IRConstant::Int(0))
             }
 
             ASTNode::Entity(decl) => {
-                let fields: Vec<Type> = decl.fields.iter().map(|f| f.field_type.clone()).collect();
+                let mut fields: Vec<Type> = Vec::new();
+
+                if let Some(ref parent_name) = decl.parent {
+                    if let Some(parent_fields) = self.module.structs.get(parent_name) {
+                        fields.extend(parent_fields.clone());
+                    }
+                }
+
+                for field in &decl.fields {
+                    fields.push(field.field_type.clone());
+                }
+
                 self.module.structs.insert(decl.name.clone(), fields);
 
                 for method in &decl.methods {
@@ -382,24 +452,146 @@ impl IRGenerator {
 
     fn visit_match(&mut self, block: &mut IRBlock, match_stmt: &MatchStmt) {
         let matched_val = self.get_operand_value(&match_stmt.expr, block);
-        let _ = matched_val;
 
-        // Simple match: just evaluate all arms in sequence
-        // Each arm body is evaluated, last one wins
-        for arm in &match_stmt.arms {
-            self.get_operand_value(&arm.body, block);
+        let mut arm_blocks: Vec<IRBlock> = Vec::new();
+        let mut arm_values: Vec<IRValue> = Vec::new();
+        let mut default_block: Option<String> = None;
+
+        for (i, arm) in match_stmt.arms.iter().enumerate() {
+            let pattern = &arm.pattern;
+            match pattern {
+                Pattern::Literal(lit) => {
+                    let pattern_val = self.get_operand_value(lit, block);
+                    let cmp_result = format!("cmp.{}", i);
+                    block.instructions.push((
+                        IROp::Equal(matched_val.clone(), pattern_val),
+                        cmp_result.clone(),
+                    ));
+
+                    let arm_block_label = self.new_block_label();
+                    let mut arm_block = IRBlock {
+                        label: arm_block_label.clone(),
+                        instructions: Vec::new(),
+                    };
+
+                    let arm_val = self.get_operand_value(&arm.body, &mut arm_block);
+                    arm_values.push(arm_val);
+                    arm_block
+                        .instructions
+                        .push((IROp::Br("match_end".to_string()), "br_end".to_string()));
+                    arm_blocks.push(arm_block);
+
+                    let next_check = if i + 1 < match_stmt.arms.len() {
+                        let next_label = self.new_block_label();
+                        block.instructions.push((
+                            IROp::CondBr(
+                                IRValue::Register(block.instructions.len()),
+                                arm_block_label.clone(),
+                                next_label.clone(),
+                            ),
+                            format!("cond.{}", i),
+                        ));
+                        next_label
+                    } else {
+                        block.instructions.push((
+                            IROp::CondBr(
+                                IRValue::Register(block.instructions.len()),
+                                arm_block_label.clone(),
+                                "match_end".to_string(),
+                            ),
+                            format!("cond.{}", i),
+                        ));
+                        "match_end".to_string()
+                    };
+
+                    if i + 1 < match_stmt.arms.len() {
+                        let next_block = IRBlock {
+                            label: next_check,
+                            instructions: Vec::new(),
+                        };
+                        let _ = self.add_block(next_block);
+                    }
+                }
+                Pattern::Wildcard => {
+                    let arm_val = self.get_operand_value(&arm.body, block);
+                    arm_values.push(arm_val);
+                    default_block = Some("match_end".to_string());
+                }
+                _ => {
+                    let arm_val = self.get_operand_value(&arm.body, block);
+                    arm_values.push(arm_val);
+                }
+            }
         }
+
+        for arm_block in arm_blocks {
+            self.add_block(arm_block);
+        }
+
+        let end_label = self.new_block_label();
+        let mut end_block = IRBlock {
+            label: end_label,
+            instructions: Vec::new(),
+        };
+        self.add_block(end_block);
     }
 
     fn get_match_result(&mut self, block: &mut IRBlock, match_stmt: &MatchStmt) -> IRValue {
-        // Evaluate match and get last arm's value
-        let mut last_value = IRValue::Constant(IRConstant::Int(0));
+        let matched_val = self.get_operand_value(&match_stmt.expr, block);
 
-        for arm in &match_stmt.arms {
-            last_value = self.get_operand_value(&arm.body, block);
+        let mut result_val = IRValue::Constant(IRConstant::Int(-1));
+        let mut last_cmp_name: Option<String> = None;
+
+        for (i, arm) in match_stmt.arms.iter().enumerate() {
+            let pattern = &arm.pattern;
+            match pattern {
+                Pattern::Literal(lit) => {
+                    let pattern_val = self.get_operand_value(lit, block);
+                    let cmp_name = format!("match_cmp.{}", i);
+                    block.instructions.push((
+                        IROp::Equal(matched_val.clone(), pattern_val),
+                        cmp_name.clone(),
+                    ));
+                    self.temp_types.insert(cmp_name.clone(), Type::Bool);
+                    last_cmp_name = Some(cmp_name.clone());
+
+                    let arm_val = self.get_operand_value(&arm.body, block);
+
+                    let select_name = format!("match_select.{}", i);
+                    block.instructions.push((
+                        IROp::Select(
+                            IRValue::Local(cmp_name.clone()),
+                            arm_val.clone(),
+                            result_val.clone(),
+                        ),
+                        select_name.clone(),
+                    ));
+                    result_val = IRValue::Local(select_name.clone());
+                    self.temp_types.insert(select_name.clone(), Type::Int64);
+                }
+                Pattern::Wildcard => {
+                    let arm_val = self.get_operand_value(&arm.body, block);
+                    let wildcard_result = if let Some(ref cmp) = last_cmp_name {
+                        let select_name = format!("match_select.{}", i);
+                        block.instructions.push((
+                            IROp::Select(
+                                IRValue::Local(cmp.clone()),
+                                result_val.clone(),
+                                arm_val.clone(),
+                            ),
+                            select_name.clone(),
+                        ));
+                        IRValue::Local(select_name.clone())
+                    } else {
+                        arm_val
+                    };
+                    result_val = wildcard_result;
+                }
+                _ => {}
+            }
         }
 
-        last_value
+        result_val
     }
 
     fn get_operand_value(&mut self, node: &ASTNode, block: &mut IRBlock) -> IRValue {

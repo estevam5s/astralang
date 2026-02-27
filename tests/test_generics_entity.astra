@@ -1,0 +1,12 @@
+// Teste de Generics simples
+entity Box<T> {
+    value: T;
+    
+    fn new(v: T) -> Self {
+        Self { value: v }
+    }
+}
+
+fn main() {
+    println("Generics test");
+}

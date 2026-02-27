@@ -9,11 +9,16 @@ use crate::CompileError;
 pub struct Parser {
     tokens: Vec<Token>,
     current: usize,
+    generic_params: Vec<String>,
 }
 
 impl Parser {
     pub fn new(tokens: Vec<Token>) -> Self {
-        Self { tokens, current: 0 }
+        Self {
+            tokens,
+            current: 0,
+            generic_params: Vec::new(),
+        }
     }
 
     fn peek(&self) -> &Token {
@@ -233,10 +238,12 @@ impl Parser {
         let name_token = self.consume(TokenType::Identifier, "Esperado nome da função")?;
 
         let mut generics = Vec::new();
+        let mut generic_param_names = Vec::new();
         if self.check(TokenType::Less) {
             self.advance();
             loop {
                 let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
+                generic_param_names.push(param.lexeme.clone());
                 generics.push(GenericParam {
                     name: param.lexeme,
                     bounds: Vec::new(),
@@ -247,6 +254,8 @@ impl Parser {
             }
             self.consume(TokenType::Greater, "Esperado '>' após genéricos")?;
         }
+
+        self.generic_params = generic_param_names;
 
         self.consume(TokenType::LParen, "Esperado '(' após nome da função")?;
         let mut params = Vec::new();
@@ -267,6 +276,8 @@ impl Parser {
         } else {
             None
         };
+
+        self.generic_params = Vec::new();
 
         let has_self = params.iter().any(|p| p.name == "self");
         let self_is_ref = params
@@ -468,7 +479,6 @@ impl Parser {
             "void" => Type::Void,
             "Self" | "self" => Type::SelfType,
             "contract" => {
-                // Parse contract type: contract TraitName
                 if self.check(TokenType::Identifier) {
                     let contract_name = self.advance().lexeme;
                     Type::Contract(contract_name)
@@ -476,7 +486,13 @@ impl Parser {
                     Type::Named(token.lexeme)
                 }
             }
-            _ => Type::Named(token.lexeme),
+            _ => {
+                if let Some(idx) = self.generic_params.iter().position(|p| p == &token.lexeme) {
+                    Type::TypeVar(idx)
+                } else {
+                    Type::Named(token.lexeme)
+                }
+            }
         };
 
         Ok(t)
@@ -485,6 +501,26 @@ impl Parser {
     fn entity_declaration(&mut self) -> Result<ASTNode, CompileError> {
         let _ = self.advance();
         let name_token = self.consume(TokenType::Identifier, "Esperado nome da entity")?;
+
+        let mut generic_param_names = Vec::new();
+        let mut generics = Vec::new();
+        if self.check(TokenType::Less) {
+            self.advance();
+            loop {
+                let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
+                generic_param_names.push(param.lexeme.clone());
+                generics.push(GenericParam {
+                    name: param.lexeme,
+                    bounds: Vec::new(),
+                });
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::Greater, "Esperado '>' após genéricos")?;
+        }
+
+        self.generic_params = generic_param_names;
 
         let parent = if self.check(TokenType::KwInherits) {
             self.advance();
@@ -515,6 +551,7 @@ impl Parser {
         }
 
         self.consume(TokenType::RBrace, "Esperado '}' no final da entity")?;
+        self.generic_params = Vec::new();
 
         Ok(ASTNode::Entity(EntityDecl {
             name: name_token.lexeme,
@@ -522,7 +559,7 @@ impl Parser {
             methods,
             parent,
             vis: Visibility::Public,
-            generics: Vec::new(),
+            generics,
         }))
     }
 
@@ -1058,6 +1095,9 @@ impl Parser {
         match token.type_ {
             TokenType::Identifier => {
                 let name = token.lexeme.clone();
+                if name == "_" {
+                    return Ok(Pattern::Wildcard);
+                }
                 if self.check(TokenType::ColonColon) {
                     self.advance();
                     let variant =

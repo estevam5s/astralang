@@ -157,11 +157,22 @@ impl SemanticAnalyzer {
                 );
             }
             ASTNode::Entity(decl) => {
-                let fields: Vec<(String, Type, Visibility)> = decl
-                    .fields
-                    .iter()
-                    .map(|f| (f.name.clone(), f.field_type.clone(), f.vis.clone()))
-                    .collect();
+                let mut fields: Vec<(String, Type, Visibility)> = Vec::new();
+
+                if let Some(ref parent_name) = decl.parent {
+                    if let Some(parent_fields) = self.struct_fields.get(parent_name) {
+                        fields.extend(parent_fields.clone());
+                    }
+                }
+
+                for field in &decl.fields {
+                    fields.push((
+                        field.name.clone(),
+                        field.field_type.clone(),
+                        field.vis.clone(),
+                    ));
+                }
+
                 self.struct_fields.insert(decl.name.clone(), fields);
 
                 self.define_symbol(

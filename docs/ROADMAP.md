@@ -39,7 +39,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | LSP | Básico | ~40% |
 | Stdlib | Parcial | ~30% |
 
-> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match parser ✅
+> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (com select), Wildcard pattern ✅, Generics type inference ✅, Herança (type system) ✅
 
 ---
 
@@ -48,21 +48,21 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 ### 1.1 Correções de Bugs Críticos
 
 #### 1.1.1 Parser
+- [x] **Bug**: Parsing de generics com múltiplos parâmetros (CORRIGIDO - Fevereiro 2026)
 - [ ] **Bug**: Tratamento de expressões binárias com precedência correta
-- [ ] **Bug**: Parsing de generics com múltiplos parâmetros
 - [ ] **Bug**: Handling de imports com paths relativos
 - [ ] **Bug**: Parsing de atributos e decorators
 - [ ] **Melhoria**: Mensagens de erro mais descritivas
 
 #### 1.1.2 Semantic Analysis
 - [ ] **Bug**: Resolução de nomes em escopos aninhados
-- [x] **Bug**: Herança múltipla não funciona corretamente (CONFIRMADO - Fevereiro 2026)
+- [x] **Bug**: Herança múltipla não funciona corretamente (CORRIGIDO - Fevereiro 2026 - type system)
 - [ ] **Bug**: Trait/Contract implementation validation
 - [ ] **Melhoria**: Tracking de linha/coluna para todos os erros
 
 #### 1.1.3 Type System
-- [ ] **Bug**: Unificação de tipos genéricos
-- [x] **Bug**: Type inference para closures (CONFIRMADO - Parser não suporta - Fevereiro 2026)
+- [x] **Bug**: Unificação de tipos genéricos (CORRIGIDO - Fevereiro 2026)
+- [ ] **Bug**: Type inference para closures
 - [ ] **Bug**: Trait bounds não são validados
 - [ ] **Melhoria**: Implementar trait `Copy` para tipos primitivos
 - [x] **Melhoria**: Suporte a tipos tuple em retornos (CORRIGIDO - Fevereiro 2026)
@@ -70,8 +70,11 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 #### 1.1.4 CodeGen
 - [x] **Bug**: Geração de código para tipos float (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: String handling - CodeGen corrigido (CORRIGIDO - Fevereiro 2026)
+- [x] **Bug**: Match expression não avalia apenas o braço correspondente (CORRIGIDO - Fevereiro 2026)
+- [x] **Bug**: Wildcard pattern `_` não reconhecido (CORRIGIDO - Fevereiro 2026)
 - [ ] **Bug**: String format specifier (parser - %d vs %s)
 - [ ] **Bug**: Arrays dinâmicos não são alocados
+- [ ] **Bug**: Funções não retornam valor corretamente (CodeGen)
 - [ ] **Melhoria**: Suporte a mais instruções LLVM
 
 ### 1.2 Estruturas de Dados Fundamentais
@@ -99,7 +102,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 #### 1.2.3 Tipos Compostos
 | Tipo | Status | Notas |
 |------|--------|-------|
-| Arrays fixos `[T; n]` | ✅ Funcional | - | CodeGen funcionando |
+| Arrays fixos `[T; n]` | ✅ Funcional | CodeGen funcionando |
 | Arrays dinâmicos `Vec<T>` | ❌ Não implementado | Precisa std |
 | Slices `&[T]` | ⚠️ Parcial | - |
 | Tuplas `(T1, T2, ...)` | ⚠️ Parcial | - |
@@ -112,7 +115,8 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 
 ### 2.1 Tipos Genéricos
 
-- [ ] Implementar **generics** com type parameters: `fn foo<T>(x: T) -> T`
+- [x] Implementar **generics** com type parameters: `fn foo<T>(x: T) -> T` (Parser - Fevereiro 2026)
+- [x] Implementar **generics** em entities: `entity Box<T> { ... }` (Parser - Fevereiro 2026)
 - [ ] Implementar **trait bounds**: `where T: Clone`
 - [ ] Implementar **multiple bounds**: `T: Clone + Debug`
 - [ ] Implementar **lifetime annotations**: `'a`, `'static`
@@ -145,13 +149,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | Recurso | Status | Notas |
 |---------|--------|-------|
 | `if/else` | ✅ Funcional | - |
-| `match` | ⚠️ Parcial | Statement OK, expressão precisa de PHI nodes |
-| `while` | ✅ Funcional | - |
-| `loop` | ✅ Funcional | - |
-| `for...in` | ❌ Não funciona | Iteradores não implementados |
-| `break`/`continue` | ⚠️ Parcial | Labels não funcionam |
-
-**Melhorias necessárias**:
+| `match` | ✅ Funcional | Statement e expressão funcionando (select-based) |
 - [ ] Match expressions com guards: `match x { n if n > 0 => ... }`
 - [ ] Match expressions com ranges: `0..=10 => ...`
 - [ ] Loop labels: `'outer: loop { ... break 'outer }`

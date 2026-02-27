@@ -352,11 +352,18 @@ impl TypeChecker {
                 self.struct_fields.insert(decl.name.clone(), fields);
             }
             ASTNode::Entity(decl) => {
-                let fields: Vec<(String, Type)> = decl
-                    .fields
-                    .iter()
-                    .map(|f| (f.name.clone(), f.field_type.clone()))
-                    .collect();
+                let mut fields: Vec<(String, Type)> = Vec::new();
+
+                if let Some(ref parent_name) = decl.parent {
+                    if let Some(parent_fields) = self.struct_fields.get(parent_name) {
+                        fields.extend(parent_fields.clone());
+                    }
+                }
+
+                for field in &decl.fields {
+                    fields.push((field.name.clone(), field.field_type.clone()));
+                }
+
                 self.struct_fields.insert(decl.name.clone(), fields);
             }
             ASTNode::Contract(decl) => {
@@ -641,8 +648,20 @@ impl TypeChecker {
                 self.expected_return = func.return_type.clone();
                 self.current_function = Some(func.name.clone());
 
+                // Register function parameters in the environment
+                for param in &func.params {
+                    self.env
+                        .types
+                        .insert(param.name.clone(), param.param_type.clone());
+                }
+
                 if let Some(body) = &func.body {
                     self.validate_node(&ASTNode::Block(body.clone()))?;
+                }
+
+                // Remove parameters from environment after processing
+                for param in &func.params {
+                    self.env.types.remove(&param.name);
                 }
 
                 self.current_function = None;
