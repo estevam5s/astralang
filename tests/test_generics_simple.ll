@@ -12,7 +12,7 @@ define i64 @identity (
 i64 %x
 ) {
 entry:
-  ret void
+  ret i64 %x
 }
 
 define void @main (
@@ -20,10 +20,10 @@ define void @main (
 entry:
   %r0 = call i64 @identity(i64 10)
   %x = alloca i64
-  store i64 %call.0, ptr %x
+  store i64 %r0, ptr %x
   %r1 = call i64 @identity(double 20.5)
   %y = alloca i64
-  store i64 %call.3, ptr %y
+  store i64 %r1, ptr %y
   %r2 = load i64, ptr %x
   %r3 = call i32 @printf(ptr @str.0, i64 %r2)
   %r4 = load i64, ptr %y

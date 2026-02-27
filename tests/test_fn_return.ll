@@ -11,7 +11,9 @@ define i64 @triple (
 i64 %x
 ) {
 entry:
-  ret i64 0
+  %tmp.0 = add i64 %x, %x
+  %tmp.1 = add i64 %tmp.0, %x
+  ret i64 %tmp.1
 }
 
 define void @main (

@@ -4,7 +4,7 @@
 
 use crate::ir::{IRConstant, IRFunction, IRModule, IROp, IRValue};
 use crate::CompileError;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs::File;
 use std::io::Write;
 use std::path::Path;
@@ -14,6 +14,8 @@ pub struct CodeGen {
     indent: usize,
     result_name_counter: usize,
     var_types: HashMap<String, String>,
+    result_name_map: HashMap<String, String>,
+    fn_params: HashSet<String>,
 }
 
 impl CodeGen {
@@ -23,12 +25,21 @@ impl CodeGen {
             indent: 0,
             result_name_counter: 0,
             var_types: HashMap::new(),
+            result_name_map: HashMap::new(),
+            fn_params: HashSet::new(),
         }
     }
 
     fn new_result_name(&mut self) -> String {
         self.result_name_counter += 1;
         format!("r{}", self.result_name_counter - 1)
+    }
+
+    fn get_result_name(&self, ir_name: &str) -> String {
+        self.result_name_map
+            .get(ir_name)
+            .cloned()
+            .unwrap_or_else(|| ir_name.to_string())
     }
 
     pub fn generate(&mut self, ir: &IRModule, output_path: &Path) -> Result<String, CompileError> {
@@ -116,12 +127,14 @@ impl CodeGen {
         let return_type = self.llvm_type(&func.return_type);
         self.add(&format!("define {} @{} (", return_type, func.name));
 
+        self.fn_params.clear();
         for (i, (name, ty)) in func.params.iter().enumerate() {
             if i > 0 {
                 self.add(", ");
             }
             let ty_str = self.llvm_type(ty);
             self.add(&format!("{} %{}", ty_str, name));
+            self.fn_params.insert(name.clone());
         }
         self.add(") {");
         self.indent += 1;
@@ -220,11 +233,13 @@ impl CodeGen {
             IRValue::Local(name) => {
                 // Only load if it's a named variable (allocated)
                 // Temporaries like tmp.X, call.X, rX are values, not pointers
+                // Function parameters are also values, not pointers
                 let is_temporary =
                     name.starts_with("tmp.") || name.starts_with("call.") || name.starts_with("r");
+                let is_fn_param = self.fn_params.contains(name);
 
-                if is_temporary {
-                    // It's a temporary value - use directly
+                if is_temporary || is_fn_param {
+                    // It's a temporary value or function parameter - use directly
                     format!("%{}", name)
                 } else {
                     // It's a named variable - need to load
@@ -583,7 +598,7 @@ impl CodeGen {
                     ("i64".to_string(), name.clone())
                 };
 
-                let result_name_name = self.new_result_name();
+                let generated_call_name = self.new_result_name();
 
                 if return_type == "void" {
                     self.add(&format!(
@@ -595,11 +610,14 @@ impl CodeGen {
                 } else {
                     self.add(&format!(
                         "  %{} = call {} @{}({})",
-                        result_name_name,
+                        generated_call_name,
                         return_type,
                         func_name,
                         processed_args.join(", ")
                     ));
+                    // Store mapping from IR result name to generated result name
+                    self.result_name_map
+                        .insert(result_name_name.to_string(), generated_call_name);
                 }
             }
             IROp::Alloca(ty) => {
@@ -774,7 +792,7 @@ impl CodeGen {
                 IRConstant::String(s) => format!("@.str{}", s),
                 IRConstant::Null => "null".to_string(),
             },
-            IRValue::Local(name) => format!("%{}", name),
+            IRValue::Local(name) => format!("%{}", self.get_result_name(name)),
             IRValue::Global(name) => format!("@{}", name),
             IRValue::Register(n) => format!("%reg{}", n),
             IRValue::Null => "null".to_string(),

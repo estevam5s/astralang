@@ -39,7 +39,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | LSP | Básico | ~40% |
 | Stdlib | Parcial | ~30% |
 
-> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (com select), Wildcard pattern ✅, Generics type inference ✅, Herança (type system) ✅
+> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (com select), Wildcard pattern ✅, Generics type inference ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅
 
 ---
 
@@ -74,7 +74,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 - [x] **Bug**: Wildcard pattern `_` não reconhecido (CORRIGIDO - Fevereiro 2026)
 - [ ] **Bug**: String format specifier (parser - %d vs %s)
 - [ ] **Bug**: Arrays dinâmicos não são alocados
-- [ ] **Bug**: Funções não retornam valor corretamente (CodeGen)
+- [x] **Bug**: Funções não retornam valor corretamente (CodeGen) (CORRIGIDO - Fevereiro 2026)
 - [ ] **Melhoria**: Suporte a mais instruções LLVM
 
 ### 1.2 Estruturas de Dados Fundamentais

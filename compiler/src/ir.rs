@@ -3,7 +3,7 @@
 //! Gera IR para otimização e geração de código
 
 use crate::ast::*;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone)]
 pub enum IRValue {
@@ -104,6 +104,7 @@ pub struct IRGenerator {
     allocated_vars: HashMap<String, Type>,
     temp_types: HashMap<String, Type>,
     current_blocks: Vec<IRBlock>,
+    fn_params: HashSet<String>,
 }
 
 impl IRGenerator {
@@ -122,6 +123,7 @@ impl IRGenerator {
             allocated_vars: HashMap::new(),
             temp_types: HashMap::new(),
             current_blocks: Vec::new(),
+            fn_params: HashSet::new(),
         }
     }
 
@@ -225,6 +227,7 @@ impl IRGenerator {
                 self.current_function = Some(func.name.clone());
                 self.block_counter = 0;
                 self.current_blocks = Vec::new();
+                self.allocated_vars.clear();
 
                 let mut ir_func = IRFunction {
                     name: func.name.clone(),
@@ -237,6 +240,12 @@ impl IRGenerator {
                     blocks: Vec::new(),
                 };
 
+                for param in &func.params {
+                    self.allocated_vars
+                        .insert(param.name.clone(), param.param_type.clone());
+                    self.fn_params.insert(param.name.clone());
+                }
+
                 if let Some(body) = &func.body {
                     let mut block = IRBlock {
                         label: "entry".to_string(),
@@ -245,18 +254,18 @@ impl IRGenerator {
 
                     let mut last_expr_value: Option<IRValue> = None;
 
-                    for stmt in &body.stmts {
-                        // Check if this is the last statement and if it's an expression
-                        let is_last = stmt == body.stmts.last().unwrap();
+                    for (idx, stmt) in body.stmts.iter().enumerate() {
+                        let is_last = idx == body.stmts.len() - 1;
 
                         if is_last {
                             if let ASTNode::Expr(e) = stmt {
-                                // This is the last expression - get its value for return
                                 let val = self.visit_expr_block(e, &mut block);
-                                if func.return_type != Type::Void {
+                                if func.return_type != Some(Type::Void)
+                                    && func.return_type.is_some()
+                                {
                                     block
                                         .instructions
-                                        .push((IROp::Ret(Some(val)), "ret".to_string()));
+                                        .push((IROp::Ret(Some(val.clone())), "ret".to_string()));
                                 } else {
                                     block
                                         .instructions
@@ -427,7 +436,12 @@ impl IRGenerator {
 
             ASTNode::Return(expr) => {
                 if let Some(e) = expr {
-                    let val = self.visit_node(e);
+                    let ast_node = e.as_ref();
+                    let val = if let ASTNode::Expr(exp) = ast_node {
+                        self.visit_expr_block(exp, block)
+                    } else {
+                        self.visit_node(ast_node)
+                    };
                     block
                         .instructions
                         .push((IROp::Ret(Some(val)), "ret".to_string()));
@@ -599,7 +613,11 @@ impl IRGenerator {
             // Check if it's an identifier that's a local variable
             if let Expr::Identifier(name) = e {
                 if self.allocated_vars.contains_key(name) {
-                    // For function arguments, pass the variable address
+                    // Function parameters are values, not pointers - use directly
+                    if self.fn_params.contains(name) {
+                        return IRValue::Local(name.clone());
+                    }
+                    // For local variables, pass the variable address
                     // Codegen will load it if needed
                     return IRValue::Local(name.clone());
                 }
@@ -648,6 +666,10 @@ impl IRGenerator {
             },
 
             Expr::Identifier(name) => {
+                // Check if this is a function parameter - use directly without loading
+                if self.fn_params.contains(name) {
+                    return IRValue::Local(name.clone());
+                }
                 // Check if this is a local variable (allocated)
                 if self.allocated_vars.contains_key(name) {
                     // Load from the variable
