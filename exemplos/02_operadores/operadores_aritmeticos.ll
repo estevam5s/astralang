@@ -2,10 +2,10 @@
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "x86_64-apple-darwin"
 
-@str.0 = private constant [11 x i8] c"a + b = %d\00"
-@str.1 = private constant [11 x i8] c"a - b = %d\00"
-@str.2 = private constant [11 x i8] c"a * b = %d\00"
-@str.3 = private constant [11 x i8] c"a / b = %d\00"
+@str.0 = private constant [11 x i8] c"a + b = %s\00"
+@str.1 = private constant [11 x i8] c"a - b = %s\00"
+@str.2 = private constant [11 x i8] c"a * b = %s\00"
+@str.3 = private constant [11 x i8] c"a / b = %s\00"
 
 declare i32 @printf(ptr noundef, ...)
 declare void @exit(i32)
@@ -13,38 +13,38 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %a = alloca i32
-  store i64 15, ptr %a
-  %b = alloca i32
-  store i64 4, ptr %b
-  %r0 = load i64, ptr %a
-  %r1 = load i64, ptr %b
+  %a.0 = alloca i32
+  store i32 15, ptr %a.0
+  %b.1 = alloca i32
+  store i32 4, ptr %b.1
+  %r0 = load i64, ptr %a.0
+  %r1 = load i64, ptr %b.1
   %tmp.4 = add i64 %r0, %r1
-  %soma = alloca i32
-  store i64 %tmp.4, ptr %soma
-  %r2 = load i64, ptr %a
-  %r3 = load i64, ptr %b
+  %soma.2 = alloca i32
+  store i32 %tmp.4, ptr %soma.2
+  %r2 = load i64, ptr %a.0
+  %r3 = load i64, ptr %b.1
   %tmp.7 = sub i64 %r2, %r3
-  %sub = alloca i32
-  store i64 %tmp.7, ptr %sub
-  %r4 = load i64, ptr %a
-  %r5 = load i64, ptr %b
+  %sub.3 = alloca i32
+  store i32 %tmp.7, ptr %sub.3
+  %r4 = load i64, ptr %a.0
+  %r5 = load i64, ptr %b.1
   %tmp.10 = mul i64 %r4, %r5
-  %mult = alloca i32
-  store i64 %tmp.10, ptr %mult
-  %r6 = load i64, ptr %a
-  %r7 = load i64, ptr %b
+  %mult.4 = alloca i32
+  store i32 %tmp.10, ptr %mult.4
+  %r6 = load i64, ptr %a.0
+  %r7 = load i64, ptr %b.1
   %tmp.13 = sdiv i64 %r6, %r7
-  %div = alloca i32
-  store i64 %tmp.13, ptr %div
-  %r8 = load i64, ptr %soma
-  %r9 = call i32 @printf(ptr @str.0, i64 %r8)
-  %r10 = load i64, ptr %sub
-  %r11 = call i32 @printf(ptr @str.1, i64 %r10)
-  %r12 = load i64, ptr %mult
-  %r13 = call i32 @printf(ptr @str.2, i64 %r12)
-  %r14 = load i64, ptr %div
-  %r15 = call i32 @printf(ptr @str.3, i64 %r14)
+  %div.5 = alloca i32
+  store i32 %tmp.13, ptr %div.5
+  %r8 = load i32, ptr %soma.2
+  %r9 = call i32 @printf(ptr @str.0, i32 %r8)
+  %r10 = load i32, ptr %sub.3
+  %r11 = call i32 @printf(ptr @str.1, i32 %r10)
+  %r12 = load i32, ptr %mult.4
+  %r13 = call i32 @printf(ptr @str.2, i32 %r12)
+  %r14 = load i32, ptr %div.5
+  %r15 = call i32 @printf(ptr @str.3, i32 %r14)
   ret void
 }
 

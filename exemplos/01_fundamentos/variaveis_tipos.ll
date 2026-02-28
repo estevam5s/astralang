@@ -2,13 +2,13 @@
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "x86_64-apple-darwin"
 
-@str.0 = private constant [9 x i8] c"Nome: %d\00"
-@str.1 = private constant [11 x i8] c"Versao: %d\00"
-@str.2 = private constant [10 x i8] c"Ativo: %d\00"
-@str.3 = private constant [21 x i8] c"Contador inicial: %d\00"
-@str.4 = private constant [13 x i8] c"Contador: %d\00"
-@str.5 = private constant [11 x i8] c"Numero: %d\00"
-@str.6 = private constant [12 x i8] c"Decimal: %d\00"
+@str.0 = private constant [9 x i8] c"Nome: %s\00"
+@str.1 = private constant [11 x i8] c"Versao: %s\00"
+@str.2 = private constant [10 x i8] c"Ativo: %s\00"
+@str.3 = private constant [21 x i8] c"Contador inicial: %s\00"
+@str.4 = private constant [13 x i8] c"Contador: %s\00"
+@str.5 = private constant [11 x i8] c"Numero: %s\00"
+@str.6 = private constant [12 x i8] c"Decimal: %s\00"
 
 declare i32 @printf(ptr noundef, ...)
 declare void @exit(i32)
@@ -16,34 +16,34 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %x = alloca i32
-  store i64 42, ptr %x
-  %nome = alloca i32
-  store i64 42, ptr %nome
-  %versao = alloca i32
-  store i64 1, ptr %versao
-  %ativo = alloca i32
-  store i64 1, ptr %ativo
-  %r0 = load i64, ptr %nome
-  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
-  %r2 = load i64, ptr %versao
-  %r3 = call i32 @printf(ptr @str.1, i64 %r2)
-  %r4 = load i64, ptr %ativo
-  %r5 = call i32 @printf(ptr @str.2, i64 %r4)
-  %contador = alloca i32
-  store i64 0, ptr %contador
-  %r6 = load i64, ptr %contador
-  %r7 = call i32 @printf(ptr @str.3, i64 %r6)
-  %r8 = load i64, ptr %contador
-  %r9 = call i32 @printf(ptr @str.4, i64 %r8)
-  %numero = alloca i32
-  store i64 42, ptr %numero
-  %decimal = alloca i32
-  store i64 3, ptr %decimal
-  %r10 = load i64, ptr %numero
-  %r11 = call i32 @printf(ptr @str.5, i64 %r10)
-  %r12 = load i64, ptr %decimal
-  %r13 = call i32 @printf(ptr @str.6, i64 %r12)
+  %x.0 = alloca i32
+  store i32 42, ptr %x.0
+  %nome.1 = alloca i32
+  store i32 42, ptr %nome.1
+  %versao.2 = alloca i32
+  store i32 1, ptr %versao.2
+  %ativo.3 = alloca i32
+  store i32 1, ptr %ativo.3
+  %r0 = load i32, ptr %nome.1
+  %r1 = call i32 @printf(ptr @str.0, i32 %r0)
+  %r2 = load i32, ptr %versao.2
+  %r3 = call i32 @printf(ptr @str.1, i32 %r2)
+  %r4 = load i32, ptr %ativo.3
+  %r5 = call i32 @printf(ptr @str.2, i32 %r4)
+  %contador.4 = alloca i32
+  store i32 0, ptr %contador.4
+  %r6 = load i32, ptr %contador.4
+  %r7 = call i32 @printf(ptr @str.3, i32 %r6)
+  %r8 = load i32, ptr %contador.4
+  %r9 = call i32 @printf(ptr @str.4, i32 %r8)
+  %numero.5 = alloca i32
+  store i32 42, ptr %numero.5
+  %decimal.6 = alloca i32
+  store i32 3, ptr %decimal.6
+  %r10 = load i32, ptr %numero.5
+  %r11 = call i32 @printf(ptr @str.5, i32 %r10)
+  %r12 = load i32, ptr %decimal.6
+  %r13 = call i32 @printf(ptr @str.6, i32 %r12)
   ret void
 }
 

@@ -8,8 +8,8 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %x = alloca i32
-  store i64 5, ptr %x
+  %x.0 = alloca i32
+  store i32 5, ptr %x.0
   ret void
 }
 

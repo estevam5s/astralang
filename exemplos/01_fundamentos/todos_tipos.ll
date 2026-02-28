@@ -3,18 +3,18 @@ target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "x86_64-apple-darwin"
 
 @str.0 = private constant [20 x i8] c"Inteiros com sinal:\00"
-@str.1 = private constant [9 x i8] c"  i8: %d\00"
-@str.2 = private constant [10 x i8] c"  i16: %d\00"
-@str.3 = private constant [10 x i8] c"  i32: %d\00"
-@str.4 = private constant [10 x i8] c"  i64: %d\00"
+@str.1 = private constant [9 x i8] c"  i8: %s\00"
+@str.2 = private constant [10 x i8] c"  i16: %s\00"
+@str.3 = private constant [10 x i8] c"  i32: %s\00"
+@str.4 = private constant [10 x i8] c"  i64: %s\00"
 @str.5 = private constant [20 x i8] c"Inteiros sem sinal:\00"
-@str.6 = private constant [9 x i8] c"  u8: %d\00"
-@str.7 = private constant [10 x i8] c"  u16: %d\00"
-@str.8 = private constant [10 x i8] c"  u32: %d\00"
-@str.9 = private constant [10 x i8] c"  u64: %d\00"
+@str.6 = private constant [9 x i8] c"  u8: %s\00"
+@str.7 = private constant [10 x i8] c"  u16: %s\00"
+@str.8 = private constant [10 x i8] c"  u32: %s\00"
+@str.9 = private constant [10 x i8] c"  u64: %s\00"
 @str.10 = private constant [14 x i8] c"Outros tipos:\00"
-@str.11 = private constant [11 x i8] c"  bool: %d\00"
-@str.12 = private constant [11 x i8] c"  char: %d\00"
+@str.11 = private constant [11 x i8] c"  bool: %s\00"
+@str.12 = private constant [11 x i8] c"  char: %s\00"
 
 declare i32 @printf(ptr noundef, ...)
 declare void @exit(i32)
@@ -22,49 +22,49 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %v_i8 = alloca i8
-  store i64 127, ptr %v_i8
-  %v_i16 = alloca i16
-  store i64 32767, ptr %v_i16
-  %v_i32 = alloca i32
-  store i64 2147483647, ptr %v_i32
-  %v_i64 = alloca i64
-  store i64 9223372036854775807, ptr %v_i64
-  %v_u8 = alloca i8
-  store i64 255, ptr %v_u8
-  %v_u16 = alloca i16
-  store i64 65535, ptr %v_u16
-  %v_u32 = alloca i32
-  store i64 4294967295, ptr %v_u32
-  %v_u64 = alloca i64
-  store i64 -1, ptr %v_u64
-  %v_bool = alloca i32
-  store i64 1, ptr %v_bool
-  %v_char = alloca i32
-  store i64 90, ptr %v_char
+  %v_i8.0 = alloca i8
+  store i64 127, ptr %v_i8.0
+  %v_i16.1 = alloca i16
+  store i64 32767, ptr %v_i16.1
+  %v_i32.2 = alloca i32
+  store i32 2147483647, ptr %v_i32.2
+  %v_i64.3 = alloca i64
+  store i64 9223372036854775807, ptr %v_i64.3
+  %v_u8.4 = alloca i8
+  store i64 255, ptr %v_u8.4
+  %v_u16.5 = alloca i16
+  store i64 65535, ptr %v_u16.5
+  %v_u32.6 = alloca i32
+  store i32 4294967295, ptr %v_u32.6
+  %v_u64.7 = alloca i64
+  store i64 -1, ptr %v_u64.7
+  %v_bool.8 = alloca i32
+  store i32 1, ptr %v_bool.8
+  %v_char.9 = alloca i32
+  store i32 90, ptr %v_char.9
   %r0 = call i32 @printf(ptr @str.0)
-  %r1 = load i64, ptr %v_i8
+  %r1 = load i64, ptr %v_i8.0
   %r2 = call i32 @printf(ptr @str.1, i64 %r1)
-  %r3 = load i64, ptr %v_i16
+  %r3 = load i64, ptr %v_i16.1
   %r4 = call i32 @printf(ptr @str.2, i64 %r3)
-  %r5 = load i64, ptr %v_i32
-  %r6 = call i32 @printf(ptr @str.3, i64 %r5)
-  %r7 = load i64, ptr %v_i64
+  %r5 = load i32, ptr %v_i32.2
+  %r6 = call i32 @printf(ptr @str.3, i32 %r5)
+  %r7 = load i64, ptr %v_i64.3
   %r8 = call i32 @printf(ptr @str.4, i64 %r7)
   %r9 = call i32 @printf(ptr @str.5)
-  %r10 = load i64, ptr %v_u8
+  %r10 = load i64, ptr %v_u8.4
   %r11 = call i32 @printf(ptr @str.6, i64 %r10)
-  %r12 = load i64, ptr %v_u16
+  %r12 = load i64, ptr %v_u16.5
   %r13 = call i32 @printf(ptr @str.7, i64 %r12)
-  %r14 = load i64, ptr %v_u32
-  %r15 = call i32 @printf(ptr @str.8, i64 %r14)
-  %r16 = load i64, ptr %v_u64
+  %r14 = load i32, ptr %v_u32.6
+  %r15 = call i32 @printf(ptr @str.8, i32 %r14)
+  %r16 = load i64, ptr %v_u64.7
   %r17 = call i32 @printf(ptr @str.9, i64 %r16)
   %r18 = call i32 @printf(ptr @str.10)
-  %r19 = load i64, ptr %v_bool
-  %r20 = call i32 @printf(ptr @str.11, i64 %r19)
-  %r21 = load i64, ptr %v_char
-  %r22 = call i32 @printf(ptr @str.12, i64 %r21)
+  %r19 = load i32, ptr %v_bool.8
+  %r20 = call i32 @printf(ptr @str.11, i32 %r19)
+  %r21 = load i32, ptr %v_char.9
+  %r22 = call i32 @printf(ptr @str.12, i32 %r21)
   ret void
 }
 

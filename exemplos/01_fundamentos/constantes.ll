@@ -2,10 +2,10 @@
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "x86_64-apple-darwin"
 
-@str.0 = private constant [7 x i8] c"PI: %d\00"
-@str.1 = private constant [13 x i8] c"Max Size: %d\00"
-@str.2 = private constant [12 x i8] c"Max Int: %d\00"
-@str.3 = private constant [10 x i8] c"Ativo: %d\00"
+@str.0 = private constant [7 x i8] c"PI: %s\00"
+@str.1 = private constant [13 x i8] c"Max Size: %s\00"
+@str.2 = private constant [12 x i8] c"Max Int: %s\00"
+@str.3 = private constant [10 x i8] c"Ativo: %s\00"
 
 declare i32 @printf(ptr noundef, ...)
 declare void @exit(i32)
@@ -13,22 +13,22 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %x = alloca i32
-  store i64 10, ptr %x
-  %pi = alloca i32
-  store i64 3, ptr %pi
-  %max_int = alloca i32
-  store i64 2147483647, ptr %max_int
-  %flag_ativo = alloca i32
-  store i64 1, ptr %flag_ativo
-  %r0 = load i64, ptr %pi
-  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
-  %r2 = load i64, ptr %x
-  %r3 = call i32 @printf(ptr @str.1, i64 %r2)
-  %r4 = load i64, ptr %max_int
-  %r5 = call i32 @printf(ptr @str.2, i64 %r4)
-  %r6 = load i64, ptr %flag_ativo
-  %r7 = call i32 @printf(ptr @str.3, i64 %r6)
+  %x.0 = alloca i32
+  store i32 10, ptr %x.0
+  %pi.1 = alloca i32
+  store i32 3, ptr %pi.1
+  %max_int.2 = alloca i32
+  store i32 2147483647, ptr %max_int.2
+  %flag_ativo.3 = alloca i32
+  store i32 1, ptr %flag_ativo.3
+  %r0 = load i32, ptr %pi.1
+  %r1 = call i32 @printf(ptr @str.0, i32 %r0)
+  %r2 = load i32, ptr %x.0
+  %r3 = call i32 @printf(ptr @str.1, i32 %r2)
+  %r4 = load i32, ptr %max_int.2
+  %r5 = call i32 @printf(ptr @str.2, i32 %r4)
+  %r6 = load i32, ptr %flag_ativo.3
+  %r7 = call i32 @printf(ptr @str.3, i32 %r6)
   ret void
 }
 

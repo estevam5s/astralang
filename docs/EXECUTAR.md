@@ -1,1 +1,0 @@
-cd astralang && ./compiler/target/release/astrac run docs/conteudos/exemplos/01_fundamentos/variaveis_tipos.astra 2>&1 | head -30

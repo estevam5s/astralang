@@ -10,10 +10,10 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %a = alloca i32
-  store i64 10, ptr %a
-  %b = alloca i32
-  store i64 20, ptr %b
+  %a.0 = alloca i32
+  store i32 10, ptr %a.0
+  %b.1 = alloca i32
+  store i32 20, ptr %b.1
   %r0 = call i32 @printf(ptr @str.0)
   ret void
 }

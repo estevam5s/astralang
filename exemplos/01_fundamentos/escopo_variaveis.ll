@@ -2,8 +2,8 @@
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "x86_64-apple-darwin"
 
-@str.0 = private constant [12 x i8] c"Valor 1: %d\00"
-@str.1 = private constant [12 x i8] c"Valor 2: %d\00"
+@str.0 = private constant [12 x i8] c"Valor 1: %s\00"
+@str.1 = private constant [12 x i8] c"Valor 2: %s\00"
 
 declare i32 @printf(ptr noundef, ...)
 declare void @exit(i32)
@@ -11,14 +11,14 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %x = alloca i32
-  store i64 10, ptr %x
-  %y = alloca i32
-  store i64 20, ptr %y
-  %r0 = load i64, ptr %x
-  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
-  %r2 = load i64, ptr %y
-  %r3 = call i32 @printf(ptr @str.1, i64 %r2)
+  %x.0 = alloca i32
+  store i32 10, ptr %x.0
+  %y.1 = alloca i32
+  store i32 20, ptr %y.1
+  %r0 = load i32, ptr %x.0
+  %r1 = call i32 @printf(ptr @str.0, i32 %r0)
+  %r2 = load i32, ptr %y.1
+  %r3 = call i32 @printf(ptr @str.1, i32 %r2)
   ret void
 }
 
