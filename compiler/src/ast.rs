@@ -386,9 +386,11 @@ pub enum Pattern {
     Or(Vec<Pattern>),
     Enum(String, Vec<Pattern>),
     Tuple(Vec<Pattern>),
+    Array(Vec<Pattern>, Option<usize>),
     Range(Box<ASTNode>, Box<ASTNode>),
     Literal(Box<ASTNode>),
     Guard(Box<Pattern>, Box<ASTNode>),
+    Struct(String, Vec<(String, Pattern)>),
 }
 
 ///Cláusula de catch para tratamento de erros

@@ -100,8 +100,10 @@ fn constant_folding(node: &ASTNode) -> ASTNode {
                 .iter()
                 .map(|arm| {
                     let body = constant_folding(&arm.body);
+                    let guard = arm.guard.as_ref().map(|g| Box::new(constant_folding(g)));
                     MatchArm {
                         pattern: arm.pattern.clone(),
+                        guard,
                         body: Box::new(body),
                     }
                 })

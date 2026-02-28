@@ -1232,6 +1232,14 @@ impl Parser {
     fn match_arm(&mut self) -> Result<MatchArm, CompileError> {
         let pattern = self.pattern()?;
 
+        // Parse optional guard: pattern if condition => body
+        let guard = if self.check(TokenType::KwIf) {
+            self.advance();
+            Some(Box::new(self.expression()?))
+        } else {
+            None
+        };
+
         self.consume(TokenType::FatArrow, "Esperado '=>' após padrão")?;
 
         let body = self.expression()?;
@@ -1242,6 +1250,7 @@ impl Parser {
 
         Ok(MatchArm {
             pattern,
+            guard,
             body: Box::new(body),
         })
     }
@@ -1275,6 +1284,40 @@ impl Parser {
                 if name == "_" {
                     return Ok(Pattern::Wildcard);
                 }
+
+                // Check for enum variant: VariantName(...)
+                if self.check(TokenType::LParen) {
+                    self.advance();
+                    let mut fields = Vec::new();
+                    while !self.check(TokenType::RParen) && !self.is_at_end() {
+                        fields.push(self.pattern_single()?);
+                        if !self.match_any(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                    self.consume(TokenType::RParen, "Esperado ')' após campos")?;
+                    return Ok(Pattern::Enum(name, fields));
+                }
+
+                // Check for struct pattern: Type { field: pattern, ... }
+                if self.check(TokenType::LBrace) {
+                    self.advance();
+                    let mut fields = Vec::new();
+                    while !self.check(TokenType::RBrace) && !self.is_at_end() {
+                        let field_name =
+                            self.consume(TokenType::Identifier, "Esperado nome do campo")?;
+                        self.consume(TokenType::Colon, "Esperado ':' após nome do campo")?;
+                        let field_pattern = self.pattern_single()?;
+                        fields.push((field_name.lexeme, field_pattern));
+                        if !self.match_any(&[TokenType::Comma]) {
+                            break;
+                        }
+                    }
+                    self.consume(TokenType::RBrace, "Esperado '}' após campos")?;
+                    return Ok(Pattern::Struct(name, fields));
+                }
+
+                // Check for enum with :: syntax
                 if self.check(TokenType::ColonColon) {
                     self.advance();
                     let variant =
@@ -1290,9 +1333,47 @@ impl Parser {
                         }
                         self.consume(TokenType::RParen, "Esperado ')' após campos")?;
                     }
-                    return Ok(Pattern::Enum(variant.lexeme, fields));
+                    return Ok(Pattern::Enum(
+                        format!("{}::{}", name, variant.lexeme),
+                        fields,
+                    ));
                 }
+
                 Ok(Pattern::Identifier(name, false))
+            }
+            TokenType::LBracket => {
+                // Array pattern: [a, b, c] or [first, .., last]
+                let mut patterns = Vec::new();
+                let mut has_rest = false;
+
+                while !self.check(TokenType::RBracket) && !self.is_at_end() {
+                    if self.check(TokenType::DotDot) {
+                        self.advance();
+                        has_rest = true;
+                        break;
+                    }
+                    patterns.push(self.pattern_single()?);
+                    if !self.match_any(&[TokenType::Comma]) {
+                        break;
+                    }
+                }
+
+                self.consume(TokenType::RBracket, "Esperado ']' após padrões")?;
+
+                let size = if has_rest { None } else { Some(patterns.len()) };
+                Ok(Pattern::Array(patterns, size))
+            }
+            TokenType::LParen => {
+                // Tuple pattern: (a, b, c)
+                let mut patterns = Vec::new();
+                while !self.check(TokenType::RParen) && !self.is_at_end() {
+                    patterns.push(self.pattern_single()?);
+                    if !self.match_any(&[TokenType::Comma]) {
+                        break;
+                    }
+                }
+                self.consume(TokenType::RParen, "Esperado ')' após padrões")?;
+                Ok(Pattern::Tuple(patterns))
             }
             TokenType::Integer => {
                 let val: i128 = token.lexeme.parse().unwrap_or(0);
