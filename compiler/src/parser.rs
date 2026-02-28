@@ -616,15 +616,40 @@ impl Parser {
             self.consume(TokenType::Greater, "Esperado '>' após generics")?;
         }
 
+        // Parse trait inheritance: Contract extends Parent1 + Parent2
+        let mut parent_contracts = Vec::new();
+        if self.check(TokenType::KwInherits) || self.check(TokenType::Colon) {
+            if self.check(TokenType::KwInherits) {
+                self.advance();
+            } else {
+                self.advance(); // consume ':'
+            }
+            loop {
+                let parent_name =
+                    self.consume(TokenType::Identifier, "Esperado nome do contract pai")?;
+                parent_contracts.push(parent_name.lexeme);
+                if !self.match_any(&[TokenType::Plus, TokenType::Comma]) {
+                    break;
+                }
+            }
+        }
+
         self.consume(TokenType::LBrace, "Esperado '{' após nome do contract")?;
 
         let mut methods = Vec::new();
+        let mut default_implementations = Vec::new();
         let mut associated_types = Vec::new();
 
         while !self.check(TokenType::RBrace) && !self.is_at_end() {
             if self.check(TokenType::KwFn) {
-                match self.interface_method() {
-                    Ok(f) => methods.push(f),
+                match self.interface_method_with_body() {
+                    Ok((is_default, func)) => {
+                        if is_default {
+                            default_implementations.push(func);
+                        } else {
+                            methods.push(func);
+                        }
+                    }
                     _ => {}
                 }
             } else if self.check(TokenType::KwType) {
@@ -632,16 +657,31 @@ impl Parser {
                 let type_name =
                     self.consume(TokenType::Identifier, "Esperado nome do associated type")?;
                 let mut bounds = Vec::new();
+                let mut default_type = None;
+
                 if self.check(TokenType::Colon) {
                     self.advance();
-                    loop {
-                        let bound_name =
-                            self.consume(TokenType::Identifier, "Esperado trait bound")?;
-                        let bound = TypeBound::from_string(&bound_name.lexeme)
-                            .unwrap_or(TypeBound::Implements(bound_name.lexeme));
-                        bounds.push(bound);
-                        if !self.match_any(&[TokenType::Plus]) {
-                            break;
+                    // Check for default type assignment: type Name: Type = Default
+                    if self.check(TokenType::Identifier) {
+                        let type_id = self.advance();
+                        // Check if there's a default value
+                        if self.check(TokenType::Equal) {
+                            self.advance();
+                            // Parse default type - simplified
+                            default_type = Some(Type::Named(type_id.lexeme));
+                        } else {
+                            // It's a bound
+                            let bound = TypeBound::from_string(&type_id.lexeme)
+                                .unwrap_or(TypeBound::Implements(type_id.lexeme));
+                            bounds.push(bound);
+                            // Check for more bounds
+                            while self.match_any(&[TokenType::Plus]) {
+                                let bound_name =
+                                    self.consume(TokenType::Identifier, "Esperado trait bound")?;
+                                let bound = TypeBound::from_string(&bound_name.lexeme)
+                                    .unwrap_or(TypeBound::Implements(bound_name.lexeme));
+                                bounds.push(bound);
+                            }
                         }
                     }
                 }
@@ -649,7 +689,7 @@ impl Parser {
                 associated_types.push(AssociatedTypeDecl {
                     name: type_name.lexeme,
                     bounds,
-                    default_type: None,
+                    default_type,
                 });
             }
         }
@@ -660,10 +700,75 @@ impl Parser {
             name: name_token.lexeme,
             methods,
             generic_bounds,
-            parent_contracts: Vec::new(),
-            default_implementations: Vec::new(),
+            parent_contracts,
+            default_implementations,
             associated_types,
         }))
+    }
+
+    fn interface_method_with_body(&mut self) -> Result<(bool, FunctionDecl), CompileError> {
+        let _ = self.advance();
+        let is_virtual = self.check(TokenType::KwVirtual);
+        if is_virtual {
+            self.advance();
+        }
+
+        let name_token = self.consume(TokenType::Identifier, "Esperado nome do método")?;
+
+        self.consume(TokenType::LParen, "Esperado '(' após nome do método")?;
+        let mut params = Vec::new();
+        if !self.check(TokenType::RParen) {
+            loop {
+                let param_name =
+                    self.consume(TokenType::Identifier, "Esperado nome do parâmetro")?;
+                self.consume(TokenType::Colon, "Esperado ':' após nome do parâmetro")?;
+                let param_type = self.type_()?;
+                params.push(Param {
+                    name: param_name.lexeme,
+                    param_type,
+                    is_mut: false,
+                    has_default: false,
+                });
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+        }
+        self.consume(TokenType::RParen, "Esperado ')' após parâmetros")?;
+
+        let return_type = if self.check(TokenType::Arrow) {
+            self.advance();
+            Some(self.type_()?)
+        } else {
+            None
+        };
+
+        // Check if method has body (default implementation)
+        let has_body = self.check(TokenType::LBrace);
+        let body = if has_body { Some(self.block()?) } else { None };
+
+        let is_default = has_body;
+
+        Ok((
+            is_default,
+            FunctionDecl {
+                name: name_token.lexeme,
+                params,
+                return_type,
+                body,
+                vis: Visibility::Public,
+                is_async: false,
+                is_virtual,
+                generics: Vec::new(),
+                is_method: false,
+                is_static: false,
+                has_self: false,
+                self_is_ref: false,
+                self_is_mut: false,
+                lifetime: None,
+                where_clause: Vec::new(),
+            },
+        ))
     }
 
     fn interface_method(&mut self) -> Result<FunctionDecl, CompileError> {

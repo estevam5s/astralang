@@ -458,6 +458,7 @@ pub struct MatchStmt {
 #[derive(Debug, Clone)]
 pub struct MatchArm {
     pub pattern: Pattern,
+    pub guard: Option<Box<ASTNode>>,
     pub body: Box<ASTNode>,
 }
 

@@ -131,8 +131,8 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 |---------|--------|-------|
 | Definição de trait | ✅ Funcional | - |
 | Implementação | ✅ Funcional | - |
-| Trait inheritance | ❌ Não implementado | - |
-| Default methods | ❌ Não implementado | - |
+| Trait inheritance | ✅ Implementado | Fevereiro 2026 - extends Parent1 + Parent2 |
+| Default methods | ✅ Implementado | Fevereiro 2026 - corpo com {} |
 | Associated types | ✅ Implementado | Fevereiro 2026 |
 | Generic traits | ✅ Implementado | Fevereiro 2026 | |
 

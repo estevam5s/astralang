@@ -198,6 +198,38 @@ impl SemanticAnalyzer {
                 );
             }
             ASTNode::Contract(decl) => {
+                // Validate parent contracts exist
+                for parent in &decl.parent_contracts {
+                    if !self.lookup_symbol(parent) {
+                        self.errors.push(CompileError {
+                            message: format!("Parent contract '{}' not found", parent),
+                            line: 0,
+                            column: 0,
+                            filename: String::new(),
+                        });
+                    }
+                }
+
+                // Register contract methods
+                for method in &decl.methods {
+                    self.define_symbol(
+                        format!("{}::{}", decl.name, method.name),
+                        SymbolKind::Function,
+                        method.return_type.clone(),
+                        method.vis.clone(),
+                    );
+                }
+
+                // Register default implementations
+                for default_method in &decl.default_implementations {
+                    self.define_symbol(
+                        format!("{}::{} (default)", decl.name, default_method.name),
+                        SymbolKind::Function,
+                        default_method.return_type.clone(),
+                        default_method.vis.clone(),
+                    );
+                }
+
                 self.define_symbol(
                     decl.name.clone(),
                     SymbolKind::Contract,
