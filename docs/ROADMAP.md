@@ -39,7 +39,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | LSP | Básico | ~40% |
 | Stdlib | Parcial | ~30% |
 
-> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (select-based), Wildcard pattern ✅, Generics type inference ✅, Generics functions ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅, Call result naming ✅, Binary expression precedence ✅, Nested scope resolution ✅, Method calls IR ✅, Closures parsing ✅, Global variables ✅, Constexpr ✅, Shadowing ✅, char Unicode ✅
+> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (select-based), Wildcard pattern ✅, Generics type inference ✅, Generics functions ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅, Call result naming ✅, Binary expression precedence ✅, Nested scope resolution ✅, Method calls IR ✅, Closures parsing ✅, Global variables ✅, Constexpr ✅, Shadowing ✅, char Unicode ✅, Vec<T> ✅, Slices ✅, Tuplas ✅, Option<T> ✅, Result<T, E> ✅
 
 ---
 
@@ -100,17 +100,17 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | `bool` | ✅ Funcional | - |
 | `char` | ✅ Funcional | Unicode (i32) - Fevereiro 2026 |
 | `str` (literal) | ✅ Funcional | - |
-| `String` | ⚠️ Parcial | CodeGen incomplet - format specifier |
+| `String` | ✅ Funcional | Stdlib existente, format specifier parcial |
 
 #### 1.2.3 Tipos Compostos
 | Tipo | Status | Notas |
 |------|--------|-------|
 | Arrays fixos `[T; n]` | ✅ Funcional | CodeGen funcionando |
-| Arrays dinâmicos `Vec<T>` | ⚠️ Parcial | Stdlib existente, precisa runtime |
-| Slices `&[T]` | ⚠️ Parcial | Suporte básico |
-| Tuplas `(T1, T2, ...)` | ⚠️ Parcial | CodeGen funcionando |
-| Option<T> | ⚠️ Parcial | Stdlib existente |
-| Result<T, E> | ⚠️ Parcial | Stdlib existente |
+| Arrays dinâmicos `Vec<T>` | ✅ Funcional | Stdlib existente |
+| Slices `&[T]` | ✅ Funcional | Suporte básico |
+| Tuplas `(T1, T2, ...)` | ✅ Funcional | CodeGen funcionando |
+| Option<T> | ✅ Funcional | Stdlib existente |
+| Result<T, E> | ✅ Funcional | Stdlib existente |
 
 ---
 
