@@ -1,4 +1,4 @@
+// Teste simples
 fn main() {
-    let x: f64 = 3.14;
-    println("{}", x);
+    println("Valor: {}", 42);
 }

@@ -234,8 +234,12 @@ impl CodeGen {
                 // Only load if it's a named variable (allocated)
                 // Temporaries like tmp.X, call.X, rX are values, not pointers
                 // Function parameters are also values, not pointers
-                let is_temporary =
-                    name.starts_with("tmp.") || name.starts_with("call.") || name.starts_with("r");
+                // Already loaded values (g.X for globals, l.X for locals) are values, not pointers
+                let is_temporary = name.starts_with("tmp.")
+                    || name.starts_with("call.")
+                    || name.starts_with("r")
+                    || name.starts_with("g.")
+                    || name.starts_with("l.");
                 let is_fn_param = self.fn_params.contains(name);
 
                 if is_temporary || is_fn_param {
@@ -489,6 +493,16 @@ impl CodeGen {
                     }
                     _ => false,
                 };
+                let is_char = match ptr {
+                    IRValue::Local(name) => {
+                        if let Some(ty) = self.var_types.get(name) {
+                            ty == "i32"
+                        } else {
+                            false
+                        }
+                    }
+                    _ => false,
+                };
                 if is_float {
                     self.add(&format!(
                         "  %{} = load double, ptr {}",
@@ -498,6 +512,12 @@ impl CodeGen {
                 } else if is_pointer {
                     self.add(&format!(
                         "  %{} = load ptr, ptr {}",
+                        result_name_name,
+                        self.value_to_string(ptr)
+                    ));
+                } else if is_char {
+                    self.add(&format!(
+                        "  %{} = load i32, ptr {}",
                         result_name_name,
                         self.value_to_string(ptr)
                     ));
@@ -514,6 +534,14 @@ impl CodeGen {
                     || self.is_float_pointer(ptr, &self.var_types);
                 let is_pointer = self.is_pointer_value(val, &self.var_types)
                     || self.is_pointer_pointer(ptr, &self.var_types);
+                let is_char = match ptr {
+                    IRValue::Local(name) => self
+                        .var_types
+                        .get(name)
+                        .map(|t| t == "i32")
+                        .unwrap_or(false),
+                    _ => false,
+                };
                 if is_float {
                     self.add(&format!(
                         "  store double {}, ptr {}",
@@ -523,6 +551,12 @@ impl CodeGen {
                 } else if is_pointer {
                     self.add(&format!(
                         "  store ptr {}, ptr {}",
+                        self.value_to_string(val),
+                        self.value_to_string(ptr)
+                    ));
+                } else if is_char {
+                    self.add(&format!(
+                        "  store i32 {}, ptr {}",
                         self.value_to_string(val),
                         self.value_to_string(ptr)
                     ));
@@ -561,28 +595,33 @@ impl CodeGen {
                         IRValue::Local(s) => {
                             // Only load if it's a named variable (not a temporary)
                             // Named variables: starts with letter and is in var_types
-                            // Temporaries: tmp.X, call.X, load.X - these are values, not pointers
-                            let is_named_var =
-                                s.chars().next().map(|c| c.is_alphabetic()).unwrap_or(false)
-                                    && (s.starts_with("load.") || self.var_types.contains_key(s));
+                            // Temporaries: tmp.X, call.X - these are values, not pointers
+                            // Already loaded: g.X, l.X (with optional counter) - these are values, not pointers
+                            let is_already_loaded = s.starts_with("g.") || s.starts_with("l.");
+                            let is_named_var = !is_already_loaded
+                                && s.chars().next().map(|c| c.is_alphabetic()).unwrap_or(false)
+                                && (s.starts_with("load.") || self.var_types.contains_key(s));
 
                             if is_named_var {
                                 // Generate load for named variable
                                 let load_reg = self.new_result_name();
-                                let is_float = self
-                                    .var_types
-                                    .get(s)
+                                let var_type = self.var_types.get(s);
+                                let is_float = var_type
                                     .map(|t| t == "double" || t == "float")
                                     .unwrap_or(false);
+                                let is_char = var_type.map(|t| t == "i32").unwrap_or(false);
                                 if is_float {
                                     self.add(&format!("  %{} = load double, ptr %{}", load_reg, s));
                                     processed_args.push(format!("double %{}", load_reg));
+                                } else if is_char {
+                                    self.add(&format!("  %{} = load i32, ptr %{}", load_reg, s));
+                                    processed_args.push(format!("i32 %{}", load_reg));
                                 } else {
                                     self.add(&format!("  %{} = load i64, ptr %{}", load_reg, s));
                                     processed_args.push(format!("i64 %{}", load_reg));
                                 }
                             } else {
-                                // It's a temporary value (tmp.X, call.X, etc.) - use the mapped name
+                                // It's a temporary value (tmp.X, call.X, g.X.N, l.X, etc.) - use the mapped name
                                 processed_args.push(format!("i64 %{}", self.get_result_name(s)));
                             }
                         }
@@ -756,7 +795,7 @@ impl CodeGen {
             Type::UInt128 => "i128".to_string(),
             Type::Float32 => "float".to_string(),
             Type::Float64 => "double".to_string(),
-            Type::Char => "i8".to_string(),
+            Type::Char => "i32".to_string(),
             Type::Str => "i8*".to_string(),
             Type::String => "i8*".to_string(),
             Type::Reference(t) => format!("{}*", self.llvm_type(t)),

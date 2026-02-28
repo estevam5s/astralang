@@ -1,0 +1,9 @@
+// Teste de char Unicode
+fn main() {
+    let c: char = 'a';
+    println("char = {}", c);
+    
+    // Unicode character
+    let euro: char = '€';
+    println("euro = {}", euro);
+}

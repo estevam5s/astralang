@@ -100,8 +100,11 @@ pub struct IRGenerator {
     register_counter: usize,
     string_counter: usize,
     block_counter: usize,
+    global_load_counter: usize,
+    var_counter: usize,
     current_function: Option<String>,
     allocated_vars: HashMap<String, Type>,
+    var_name_map: HashMap<String, String>,
     temp_types: HashMap<String, Type>,
     current_blocks: Vec<IRBlock>,
     fn_params: HashSet<String>,
@@ -119,8 +122,11 @@ impl IRGenerator {
             register_counter: 0,
             string_counter: 0,
             block_counter: 0,
+            global_load_counter: 0,
+            var_counter: 0,
             current_function: None,
             allocated_vars: HashMap::new(),
+            var_name_map: HashMap::new(),
             temp_types: HashMap::new(),
             current_blocks: Vec::new(),
             fn_params: HashSet::new(),
@@ -175,6 +181,10 @@ impl IRGenerator {
                             self.visit_node(decl);
                         }
                         ASTNode::Function(_) => {
+                            self.visit_node(decl);
+                        }
+                        ASTNode::Static(_) | ASTNode::Const(_) => {
+                            // Process static/const variables at program level
                             self.visit_node(decl);
                         }
                         other => {
@@ -358,15 +368,42 @@ impl IRGenerator {
                     },
                 );
 
-                // Register as global variable
-                self.allocated_vars
-                    .insert(decl.name.clone(), decl.var_type.clone());
+                // Add global to module - handle all constant types
+                let global_val = match &val {
+                    IRValue::Constant(IRConstant::Int(n)) => Some(IRConstant::Int(*n)),
+                    IRValue::Constant(IRConstant::Float(f)) => Some(IRConstant::Float(*f)),
+                    IRValue::Constant(IRConstant::Bool(b)) => Some(IRConstant::Bool(*b)),
+                    IRValue::Constant(IRConstant::String(s)) => Some(IRConstant::String(s.clone())),
+                    _ => None,
+                };
 
-                // Add global to module
-                if let IRValue::Constant(IRConstant::Int(n)) = val {
-                    self.module
-                        .globals
-                        .insert(decl.name.clone(), IRConstant::Int(n));
+                if let Some(gv) = global_val {
+                    self.module.globals.insert(decl.name.clone(), gv);
+                }
+
+                IRValue::Constant(IRConstant::Int(0))
+            }
+
+            // Handle const declarations (constexpr)
+            ASTNode::Const(decl) => {
+                let val = self.get_operand_value(
+                    &decl.value,
+                    &mut IRBlock {
+                        label: "const".to_string(),
+                        instructions: Vec::new(),
+                    },
+                );
+
+                let const_val = match &val {
+                    IRValue::Constant(IRConstant::Int(n)) => Some(IRConstant::Int(*n)),
+                    IRValue::Constant(IRConstant::Float(f)) => Some(IRConstant::Float(*f)),
+                    IRValue::Constant(IRConstant::Bool(b)) => Some(IRConstant::Bool(*b)),
+                    IRValue::Constant(IRConstant::String(s)) => Some(IRConstant::String(s.clone())),
+                    _ => None,
+                };
+
+                if let Some(cv) = const_val {
+                    self.module.globals.insert(decl.name.clone(), cv);
                 }
 
                 IRValue::Constant(IRConstant::Int(0))
@@ -419,18 +456,26 @@ impl IRGenerator {
                     None => self.infer_type_from_value(&val),
                 };
 
-                // Register the variable
-                self.allocated_vars.insert(name.clone(), var_type.clone());
+                // Generate unique name for variable (to support shadowing)
+                let unique_name = format!("{}.{}", name, self.var_counter);
+                self.var_counter += 1;
 
-                // Allocate space using the inferred type
+                // Store mapping from original name to unique name
+                self.var_name_map.insert(name.clone(), unique_name.clone());
+
+                // Register the variable with unique name
+                self.allocated_vars
+                    .insert(unique_name.clone(), var_type.clone());
+
+                // Allocate space using the unique name
                 block
                     .instructions
-                    .push((IROp::Alloca(var_type.clone()), name.clone()));
+                    .push((IROp::Alloca(var_type.clone()), unique_name.clone()));
 
                 // Store the value
                 block.instructions.push((
-                    IROp::Store(val, IRValue::Local(name.clone())),
-                    format!("store.{}", name),
+                    IROp::Store(val, IRValue::Local(unique_name.clone())),
+                    format!("store.{}", unique_name),
                 ));
             }
 
@@ -610,8 +655,27 @@ impl IRGenerator {
 
     fn get_operand_value(&mut self, node: &ASTNode, block: &mut IRBlock) -> IRValue {
         if let ASTNode::Expr(e) = node {
-            // Check if it's an identifier that's a local variable
+            // Check if it's an identifier that's a local variable or global
             if let Expr::Identifier(name) = e {
+                // Check globals first (includes const)
+                if self.module.globals.contains_key(name) {
+                    let load_name = format!("g.{}.{}", name, self.global_load_counter);
+                    self.global_load_counter += 1;
+                    block
+                        .instructions
+                        .push((IROp::Load(IRValue::Global(name.clone())), load_name.clone()));
+                    return IRValue::Local(load_name);
+                }
+                // Check local variables - first check var_name_map for shadowed vars
+                if let Some(unique_name) = self.var_name_map.get(name) {
+                    // Function parameters are values, not pointers - use directly
+                    if self.fn_params.contains(name) {
+                        return IRValue::Local(name.clone());
+                    }
+                    // For local variables, pass the variable address
+                    return IRValue::Local(unique_name.clone());
+                }
+                // Fallback for old-style variables
                 if self.allocated_vars.contains_key(name) {
                     // Function parameters are values, not pointers - use directly
                     if self.fn_params.contains(name) {
@@ -670,21 +734,35 @@ impl IRGenerator {
                 if self.fn_params.contains(name) {
                     return IRValue::Local(name.clone());
                 }
-                // Check if this is a local variable (allocated)
-                if self.allocated_vars.contains_key(name) {
+                // Check if this is a global variable FIRST (before local vars)
+                if self.module.globals.contains_key(name) {
+                    // For global variables, load from global with unique name
+                    let load_name = format!("g.{}.{}", name, self.global_load_counter);
+                    self.global_load_counter += 1;
+                    block
+                        .instructions
+                        .push((IROp::Load(IRValue::Global(name.clone())), load_name.clone()));
+                    // Return the loaded value
+                    IRValue::Local(load_name)
+                } else if let Some(unique_name) = self.var_name_map.get(name) {
+                    // Check if this is a local variable with a mapped name
                     // Load from the variable
-                    let load_name = format!("load.{}", name);
+                    let load_name = format!("l.{}", unique_name);
+                    block.instructions.push((
+                        IROp::Load(IRValue::Local(unique_name.clone())),
+                        load_name.clone(),
+                    ));
+                    // Return the loaded value with proper name
+                    IRValue::Local(load_name)
+                } else if self.allocated_vars.contains_key(name) {
+                    // Check if this is a local variable (allocated)
+                    // Load from the variable
+                    let load_name = format!("l.{}", name);
                     block
                         .instructions
-                        .push((IROp::Load(IRValue::Local(name.clone())), load_name));
-                    IRValue::Local(name.clone())
-                } else if self.module.globals.contains_key(name) {
-                    // It's a global variable - load from global
-                    let load_name = format!("load.{}", name);
-                    block
-                        .instructions
-                        .push((IROp::Load(IRValue::Global(name.clone())), load_name));
-                    IRValue::Global(name.clone())
+                        .push((IROp::Load(IRValue::Local(name.clone())), load_name.clone()));
+                    // Return the loaded value with proper name
+                    IRValue::Local(load_name)
                 } else {
                     // Fallback - treat as local
                     IRValue::Local(name.clone())
@@ -839,10 +917,18 @@ impl IRGenerator {
                 last_value
             }
             Expr::TupleIndex(tuple_expr, index) => {
-                // Simplified: just return a placeholder
-                // Proper implementation would extract the specific element
-                let _ = self.get_operand_value(tuple_expr, block);
-                IRValue::Local(format!("tuple_idx_{}", index))
+                // Get the tuple value
+                let tuple_val = self.get_operand_value(tuple_expr, block);
+
+                // Generate a proper instruction for tuple index access
+                // For now, we treat tuples as i64 values and just return the value
+                // A full implementation would compute element offset
+                let result_name = format!("tuple_idx.{}", block.instructions.len());
+                block.instructions.push((
+                    IROp::Add(tuple_val.clone(), IRValue::Constant(IRConstant::Int(0))),
+                    result_name.clone(),
+                ));
+                IRValue::Local(result_name)
             }
             Expr::ArrayLiteral(elements) => {
                 // For array literals, evaluate each element

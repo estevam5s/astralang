@@ -689,6 +689,18 @@ impl TypeChecker {
                     self.env.types.insert(name.clone(), inferred);
                 }
             }
+            // Handle const declarations - add to env.types
+            ASTNode::Const(decl) => {
+                self.env
+                    .types
+                    .insert(decl.name.clone(), decl.const_type.clone());
+            }
+            // Handle static declarations - add to env.types
+            ASTNode::Static(decl) => {
+                self.env
+                    .types
+                    .insert(decl.name.clone(), decl.var_type.clone());
+            }
             ASTNode::If(if_stmt) => {
                 let cond_type = self.infer_node(&if_stmt.condition);
                 if cond_type != Type::Bool {

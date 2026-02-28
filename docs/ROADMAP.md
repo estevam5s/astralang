@@ -39,7 +39,7 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | LSP | Básico | ~40% |
 | Stdlib | Parcial | ~30% |
 
-> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (select-based), Wildcard pattern ✅, Generics type inference ✅, Generics functions ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅, Call result naming ✅, Binary expression precedence ✅, Nested scope resolution ✅, Method calls IR ✅, Closures parsing ✅
+> **Correções Fevereiro 2026**: Float CodeGen ✅, String CodeGen ✅, Tuple types ✅, Arrays ✅, Match expression ✅ (select-based), Wildcard pattern ✅, Generics type inference ✅, Generics functions ✅, Herança (type system) ✅, Function return values ✅, Function parameter handling ✅, Call result naming ✅, Binary expression precedence ✅, Nested scope resolution ✅, Method calls IR ✅, Closures parsing ✅, Global variables ✅, Constexpr ✅, Shadowing ✅, char Unicode ✅
 
 ---
 
@@ -87,9 +87,9 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 |---------|--------|------------|-------|
 | `let` imutável | ✅ Funcional | - | - |
 | `mut` mutável | ✅ Funcional | - | - |
-| Variáveis globais | ❌ Não implementado | Alta | - |
-| Constexpr | ❌ Não implementado | Média | - |
-| Shadowing | ⚠️ Parcial | Média | Funciona em alguns casos |
+| Variáveis globais | ✅ Funcional | Alta | Implementado (Fevereiro 2026) |
+| Constexpr | ✅ Funcional | Média | Implementado (Fevereiro 2026) |
+| Shadowing | ✅ Funcional | Média | Implementado (Fevereiro 2026) |
 
 #### 1.2.2 Tipos Primitivos
 | Tipo | Status | Notas |
@@ -98,19 +98,19 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | `u8`, `u16`, `u32`, `u64`, `u128` | ✅ Funcional | - |
 | `f32`, `f64` | ✅ Funcional | CodeGen corrigido (Fevereiro 2026) |
 | `bool` | ✅ Funcional | - |
-| `char` | ⚠️ Parcial | Apenas ASCII |
+| `char` | ✅ Funcional | Unicode (i32) - Fevereiro 2026 |
 | `str` (literal) | ✅ Funcional | - |
-| `String` | ⚠️ Parcial | CodeGen incompleto |
+| `String` | ⚠️ Parcial | CodeGen incomplet - format specifier |
 
 #### 1.2.3 Tipos Compostos
 | Tipo | Status | Notas |
 |------|--------|-------|
 | Arrays fixos `[T; n]` | ✅ Funcional | CodeGen funcionando |
-| Arrays dinâmicos `Vec<T>` | ❌ Não implementado | Precisa std |
-| Slices `&[T]` | ⚠️ Parcial | - |
-| Tuplas `(T1, T2, ...)` | ⚠️ Parcial | - |
-| Option<T> | ❌ Não implementado | Precisa std |
-| Result<T, E> | ❌ Não implementado | Precisa std |
+| Arrays dinâmicos `Vec<T>` | ⚠️ Parcial | Stdlib existente, precisa runtime |
+| Slices `&[T]` | ⚠️ Parcial | Suporte básico |
+| Tuplas `(T1, T2, ...)` | ⚠️ Parcial | CodeGen funcionando |
+| Option<T> | ⚠️ Parcial | Stdlib existente |
+| Result<T, E> | ⚠️ Parcial | Stdlib existente |
 
 ---
 

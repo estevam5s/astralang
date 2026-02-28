@@ -2,7 +2,7 @@
 target datalayout = "e-m:o-i64:64-i128:128-n32:64-S128"
 target triple = "x86_64-apple-darwin"
 
-@str.0 = private constant [3 x i8] c"%d\00"
+@str.0 = private constant [10 x i8] c"Valor: %d\00"
 
 declare i32 @printf(ptr noundef, ...)
 declare void @exit(i32)
@@ -10,10 +10,7 @@ declare void @exit(i32)
 define void @main (
 ) {
 entry:
-  %x = alloca double
-  store double 3.14, ptr %x
-  %r0 = load i64, ptr %x
-  %r1 = call i32 @printf(ptr @str.0, i64 %r0)
+  %r0 = call i32 @printf(ptr @str.0, i64 42)
   ret void
 }
 

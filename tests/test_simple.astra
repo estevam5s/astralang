@@ -1,4 +1,0 @@
-// Teste simples
-fn main() {
-    println("Valor: {}", 42);
-}

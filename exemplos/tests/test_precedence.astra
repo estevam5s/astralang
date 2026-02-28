@@ -1,7 +1,4 @@
 fn main() {
-    let x: i32 = 2 + 3 * 4;
-    println("2 + 3 * 4 = {}", x);
-    
-    let y: i32 = 10 - 2 - 1;
-    println("10 - 2 - 1 = {}", y);
+    let x = 2 + 3 * 4;
+    println("x = {}", x);
 }

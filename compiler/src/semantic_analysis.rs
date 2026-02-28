@@ -301,21 +301,14 @@ impl SemanticAnalyzer {
             } => {
                 self.validate_node(value)?;
 
-                if !self.lookup_symbol(name) {
-                    self.define_symbol(
-                        name.clone(),
-                        SymbolKind::Variable,
-                        var_type.clone(),
-                        Visibility::Private,
-                    );
-                } else {
-                    self.errors.push(CompileError {
-                        message: format!("Variável '{}' já declarada neste escopo", name),
-                        line: 0,
-                        column: 0,
-                        filename: String::new(),
-                    });
-                }
+                // Allow shadowing - just redefine the variable in the current scope
+                // This allows: let x = 10; let x = 20; (same scope shadowing)
+                self.define_symbol(
+                    name.clone(),
+                    SymbolKind::Variable,
+                    var_type.clone(),
+                    Visibility::Private,
+                );
             }
             ASTNode::If(if_stmt) => {
                 self.validate_node(&if_stmt.condition)?;
