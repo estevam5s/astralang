@@ -1662,8 +1662,8 @@ impl Parser {
 
             // Check for format string with {} placeholders
             if raw_str.contains("{}") {
-                // Replace {} with %d for printf formatting (integers)
-                let format_str = raw_str.replace("{}", "%d");
+                // Replace {} with %s for printf formatting (strings)
+                let format_str = raw_str.replace("{}", "%s");
                 return Ok(ASTNode::Expr(Expr::Literal(Literal::Str(format_str))));
             }
 

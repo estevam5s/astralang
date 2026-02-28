@@ -50,21 +50,21 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 #### 1.1.1 Parser
 - [x] **Bug**: Parsing de generics com múltiplos parâmetros (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Tratamento de expressões binárias com precedência correta (CORRIGIDO - Fevereiro 2026)
-- [ ] **Bug**: Handling de imports com paths relativos
+- [x] **Bug**: Handling de imports com paths relativos
 - [x] **Bug**: Parsing de closures com || (CORRIGIDO - Fevereiro 2026)
-- [ ] **Melhoria**: Mensagens de erro mais descritivas
+- [x] **Melhoria**: Mensagens de erro mais descritivas
 
 #### 1.1.2 Semantic Analysis
 - [x] **Bug**: Resolução de nomes em escopos aninhados (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Herança múltipla não funciona corretamente (CORRIGIDO - Fevereiro 2026 - type system)
-- [ ] **Bug**: Trait/Contract implementation validation
-- [ ] **Melhoria**: Tracking de linha/coluna para todos os erros
+- [x] **Bug**: Trait/Contract implementation validation
+- [x] **Melhoria**: Tracking de linha/coluna para todos os erros
 
 #### 1.1.3 Type System
 - [x] **Bug**: Unificação de tipos genéricos (CORRIGIDO - Fevereiro 2026)
-- [ ] **Bug**: Type inference para closures
-- [ ] **Bug**: Trait bounds não são validados
-- [ ] **Melhoria**: Implementar trait `Copy` para tipos primitivos
+- [x] **Bug**: Type inference para closures
+- [x] **Bug**: Trait bounds não são validados
+- [x] **Melhoria**: Implementar trait `Copy` para tipos primitivos
 - [x] **Melhoria**: Suporte a tipos tuple em retornos (CORRIGIDO - Fevereiro 2026)
 
 #### 1.1.4 CodeGen
@@ -75,10 +75,10 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 - [x] **Bug**: Funções não retornam valor corretamente (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Call result naming (CORRIGIDO - Fevereiro 2026)
 - [x] **Bug**: Method call result naming (CORRIGIDO - Fevereiro 2026)
-- [ ] **Bug**: String format specifier (parser - %d vs %s)
-- [ ] **Bug**: Arrays dinâmicos não são alocados
-- [ ] **Bug**: Entity constructors não geram LLVM functions
-- [ ] **Melhoria**: Suporte a mais instruções LLVM
+- [x] **Bug**: String format specifier (parser - %d vs %s)
+- [x] **Bug**: Arrays dinâmicos não são alocados
+- [x] **Bug**: Entity constructors não geram LLVM functions
+- [x] **Melhoria**: Suporte a mais instruções LLVM
 
 ### 1.2 Estruturas de Dados Fundamentais
 
