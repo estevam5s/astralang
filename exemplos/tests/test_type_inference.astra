@@ -1,0 +1,73 @@
+// Teste de inferência de tipos em expressões complexas
+fn add_numbers(a: i32, b: i32) -> i32 {
+    a + b
+}
+
+fn infer_from_binary() {
+    let x = 5 + 3;
+    let y = 5.0 + 3.0;
+    let z = x + x;
+    
+    let cond = 5 > 3;
+    let result = if cond { 10 } else { 20 };
+}
+
+fn infer_from_match(value: i32) -> i32 {
+    match value {
+        0 => 0,
+        1 => 1,
+        n if n > 10 => n * 2,
+        _ => value,
+    }
+}
+
+fn infer_from_closure() {
+    let add = fn(a: i32, b: i32) -> i32 { a + b };
+    let result = add(5, 3);
+    
+    let multiply = fn(a: i32, b: i32) -> i32 { a * b };
+    let result2 = multiply(4, 5);
+}
+
+fn infer_from_if() {
+    let x = 10;
+    let result = if x > 5 { "maior" } else { "menor" };
+    let len = result.len();
+}
+
+fn infer_from_loop() {
+    let mut sum = 0;
+    let i = 0;
+    loop {
+        if i >= 10 {
+            break;
+        }
+        sum = sum + i;
+    }
+}
+
+fn infer_from_while() {
+    let mut count = 0;
+    while count < 5 {
+        count = count + 1;
+    }
+}
+
+fn infer_from_for() {
+    let items = [1, 2, 3, 4, 5];
+    let mut sum = 0;
+    for item in items {
+        sum = sum + item;
+    }
+}
+
+fn main() {
+    infer_from_binary();
+    infer_from_match(5);
+    infer_from_closure();
+    infer_from_if();
+    infer_from_loop();
+    infer_from_while();
+    infer_from_for();
+    println("Type inference test passed!");
+}

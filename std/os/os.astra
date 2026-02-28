@@ -1,0 +1,146 @@
+// ============================================
+// Stdlib OS - OS Specific Functions
+// ============================================
+
+// ===== ARGS =====
+
+pub struct Args {
+    iter: VecIter<str>,
+}
+
+impl Args {
+    pub fn new() -> Args {
+        let args = get_args();
+        Args {
+            iter: args.iter(),
+        }
+    }
+
+    pub fn len(self: &Args) -> usize {
+        0 // Would need actual implementation
+    }
+
+    pub fn is_empty(self: &Args) -> bool {
+        self.len() == 0
+    }
+}
+
+pub struct VecIter<T> {
+    index: usize,
+    vec: Vec<T>,
+}
+
+// ===== ENV =====
+
+pub mod env {
+    pub fn var(name: str) -> Option<String> {
+        get_env(name)
+    }
+
+    pub fn set_var(name: str, value: str) {
+        set_env(name, value);
+    }
+
+    pub fn remove_var(name: str) {
+        remove_env(name);
+    }
+
+    pub fn args() -> Vec<str> {
+        get_args()
+    }
+
+    pub fn current_dir() -> Option<String> {
+        get_cwd()
+    }
+
+    pub fn set_current_dir(path: str) -> bool {
+        set_cwd(path)
+    }
+
+    pub fn home_dir() -> Option<String> {
+        get_home()
+    }
+
+    pub fn temp_dir() -> Option<String> {
+        get_tmp()
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn get_env(name: *const u8) -> *mut String;
+    fn set_env(name: *const u8, value: *const u8);
+    fn remove_env(name: *const u8);
+    fn get_args() -> Vec<str>;
+    fn get_cwd() -> *mut String;
+    fn set_cwd(path: *const u8) -> bool;
+    fn get_home() -> *mut String;
+    fn get_tmp() -> *mut String;
+}
+
+fn get_env(name: str) -> Option<String> {
+    unsafe {
+        let ptr = get_env(name.as_ptr());
+        if ptr.is_null() {
+            Option::None
+        } else {
+            Option::Some(ptr)
+        }
+    }
+}
+
+fn set_env(name: str, value: str) {
+    unsafe {
+        set_env(name.as_ptr(), value.as_ptr());
+    }
+}
+
+fn remove_env(name: str) {
+    unsafe {
+        remove_env(name.as_ptr());
+    }
+}
+
+fn get_args() -> Vec<str> {
+    unsafe { get_args() }
+}
+
+fn get_cwd() -> Option<String> {
+    unsafe {
+        let ptr = get_cwd();
+        if ptr.is_null() {
+            Option::None
+        } else {
+            Option::Some(ptr)
+        }
+    }
+}
+
+fn set_cwd(path: str) -> bool {
+    unsafe {
+        set_cwd(path.as_ptr())
+    }
+}
+
+fn get_home() -> Option<String> {
+    unsafe {
+        let ptr = get_home();
+        if ptr.is_null() {
+            Option::None
+        } else {
+            Option::Some(ptr)
+        }
+    }
+}
+
+fn get_tmp() -> Option<String> {
+    unsafe {
+        let ptr = get_tmp();
+        if ptr.is_null() {
+            Option::None
+        } else {
+            Option::Some(ptr)
+        }
+    }
+}

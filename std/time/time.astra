@@ -1,0 +1,116 @@
+// ============================================
+// Stdlib Time - Time and Date
+// ============================================
+
+// ===== SYSTEM TIME =====
+
+pub struct SystemTime {
+    secs: i64,
+    nanos: u32,
+}
+
+impl SystemTime {
+    pub fn now() -> SystemTime {
+        let (secs, nanos) = system_time_now();
+        SystemTime { secs, nanos }
+    }
+
+    pub fn UNIX_EPOCH() -> SystemTime {
+        SystemTime { secs: 0, nanos: 0 }
+    }
+
+    pub fn checked_add(self: &SystemTime, duration: Duration) -> Option<SystemTime> {
+        let secs = self.secs.checked_add(duration.as_secs() as i64)?;
+        let nanos = self.nanos.checked_add(duration.nanos)?;
+        
+        Some(SystemTime { secs, nanos })
+    }
+
+    pub fn checked_sub(self: &SystemTime, duration: Duration) -> Option<SystemTime> {
+        let secs = self.secs.checked_sub(duration.as_secs() as i64)?;
+        let nanos = self.nanos.checked_sub(duration.nanos)?;
+        
+        Some(SystemTime { secs, nanos })
+    }
+
+    pub fn duration_since(self: &SystemTime, earlier: SystemTime) -> Option<Duration> {
+        let secs = self.secs.checked_sub(earlier.secs)?;
+        let nanos = self.nanos.checked_sub(earlier.nanos)?;
+        
+        Some(Duration::new(secs as u64, nanos))
+    }
+
+    pub fn elapsed(self: &SystemTime) -> Option<Duration> {
+        SystemTime::now().duration_since(*self)
+    }
+}
+
+// ===== INSTANT =====
+
+pub struct Instant {
+    secs: f64,
+}
+
+impl Instant {
+    pub fn now() -> Instant {
+        Instant {
+            secs: instant_now(),
+        }
+    }
+
+    pub fn duration_since(self: &Instant, earlier: Instant) -> Duration {
+        let elapsed = self.secs - earlier.secs;
+        Duration::from_secs_f64(elapsed)
+    }
+
+    pub fn elapsed(self: &Instant) -> Duration {
+        Instant::now().duration_since(*self)
+    }
+
+    pub fn checked_add(self: &Instant, duration: Duration) -> Option<Instant> {
+        let secs = self.secs.checked_add(duration.as_secs() as f64);
+        match secs {
+            Some(s) => Some(Instant { secs: s }),
+            None => Option::None,
+        }
+    }
+
+    pub fn checked_sub(self: &Instant, duration: Duration) -> Option<Instant> {
+        let secs = self.secs.checked_sub(duration.as_secs() as f64);
+        match secs {
+            Some(s) => Some(Instant { secs: s }),
+            None => Option::None,
+        }
+    }
+}
+
+// ===== DURATION EXT =====
+
+impl Duration {
+    pub fn from_secs_f64(secs: f64) -> Duration {
+        let secs_int = secs as u64;
+        let nanos = ((secs - (secs_int as f64)) * 1000000000.0) as u32;
+        Duration { secs: secs_int, nanos }
+    }
+
+    pub fn as_secs_f64(self: &Duration) -> f64 {
+        self.secs as f64 + (self.nanos as f64 / 1000000000.0)
+    }
+
+    pub fn mul_f64(self: &Duration, rhs: f64) -> Duration {
+        let total_nanos = self.as_nanos() as f64 * rhs;
+        Duration::from_nanos(total_nanos as u64)
+    }
+
+    pub fn div_f64(self: &Duration, rhs: f64) -> Duration {
+        let total_nanos = self.as_nanos() as f64 / rhs;
+        Duration::from_nanos(total_nanos as u64)
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn system_time_now() -> (i64, u32);
+    fn instant_now() -> f64;
+}

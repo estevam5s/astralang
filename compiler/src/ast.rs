@@ -166,8 +166,33 @@ pub enum TypeBound {
     Clone,
     Copy,
     Default,
+    Debug,
+    Display,
+    PartialEq,
+    Eq,
+    Hash,
     Into(Type),
     Implements(String),
+    Lifetime(String),
+}
+
+impl TypeBound {
+    pub fn from_string(s: &str) -> Option<TypeBound> {
+        match s {
+            "Sized" => Some(TypeBound::Sized),
+            "Send" => Some(TypeBound::Send),
+            "Sync" => Some(TypeBound::Sync),
+            "Clone" => Some(TypeBound::Clone),
+            "Copy" => Some(TypeBound::Copy),
+            "Default" => Some(TypeBound::Default),
+            "Debug" => Some(TypeBound::Debug),
+            "Display" => Some(TypeBound::Display),
+            "PartialEq" => Some(TypeBound::PartialEq),
+            "Eq" => Some(TypeBound::Eq),
+            "Hash" => Some(TypeBound::Hash),
+            _ => None,
+        }
+    }
 }
 
 /// Nó da AST
@@ -248,7 +273,8 @@ pub struct Param {
 #[derive(Debug, Clone)]
 pub struct GenericParam {
     pub name: String,
-    pub bounds: Vec<Type>,
+    pub bounds: Vec<TypeBound>,
+    pub lifetime: Option<Lifetime>,
 }
 
 /// Declaração de entidade (classe)
@@ -276,9 +302,18 @@ pub struct FieldDecl {
 pub struct ContractDecl {
     pub name: String,
     pub methods: Vec<FunctionDecl>,
-    pub generic_bounds: Vec<Type>,
+    pub generic_bounds: Vec<TypeBound>,
     pub parent_contracts: Vec<String>,
     pub default_implementations: Vec<FunctionDecl>,
+    pub associated_types: Vec<AssociatedTypeDecl>,
+}
+
+/// Declaração de associated type em contracts
+#[derive(Debug, Clone)]
+pub struct AssociatedTypeDecl {
+    pub name: String,
+    pub bounds: Vec<TypeBound>,
+    pub default_type: Option<Type>,
 }
 
 /// Declaração de struct

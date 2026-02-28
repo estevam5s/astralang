@@ -243,6 +243,180 @@ impl TypeEnvironment {
             Type::Named(name.to_string())
         }
     }
+
+    pub fn validate_trait_bound(&self, type_: &Type, bound: &TypeBound) -> Result<(), String> {
+        match bound {
+            TypeBound::Sized => {
+                if matches!(type_, Type::Function(_, _) | Type::Never) {
+                    return Err("Function types and Never type cannot be sized".to_string());
+                }
+                Ok(())
+            }
+            TypeBound::Clone => {
+                if !self.type_has_trait(type_, "Clone") && !self.is_primitive_copyable(type_) {
+                    return Err(format!("Type {} does not implement Clone", type_));
+                }
+                Ok(())
+            }
+            TypeBound::Copy => {
+                if !self.type_has_trait(type_, "Copy") && !self.is_primitive_copyable(type_) {
+                    return Err(format!("Type {} does not implement Copy", type_));
+                }
+                Ok(())
+            }
+            TypeBound::Default => {
+                if !self.type_has_trait(type_, "Default") && !self.has_default_value(type_) {
+                    return Err(format!("Type {} does not implement Default", type_));
+                }
+                Ok(())
+            }
+            TypeBound::Debug
+            | TypeBound::Display
+            | TypeBound::PartialEq
+            | TypeBound::Eq
+            | TypeBound::Hash => {
+                if !self.type_has_trait(
+                    type_,
+                    &format!("{:?}", bound).split(':').next().unwrap_or(""),
+                ) {
+                    return Err(format!("Type {} does not implement {:?}", type_, bound));
+                }
+                Ok(())
+            }
+            TypeBound::Send | TypeBound::Sync => Ok(()),
+            TypeBound::Into(target) => {
+                if self.can_convert_to(type_, target) {
+                    Ok(())
+                } else {
+                    Err(format!("Type {} cannot be converted to {}", type_, target))
+                }
+            }
+            TypeBound::Implements(trait_name) => {
+                if self.type_has_trait(type_, trait_name) {
+                    Ok(())
+                } else {
+                    Err(format!("Type {} does not implement {}", type_, trait_name))
+                }
+            }
+            TypeBound::Lifetime(_) => Ok(()),
+        }
+    }
+
+    fn is_primitive_copyable(&self, type_: &Type) -> bool {
+        matches!(
+            type_,
+            Type::Int8
+                | Type::Int16
+                | Type::Int32
+                | Type::Int64
+                | Type::Int128
+                | Type::UInt8
+                | Type::UInt16
+                | Type::UInt32
+                | Type::UInt64
+                | Type::UInt128
+                | Type::Float32
+                | Type::Float64
+                | Type::Bool
+                | Type::Char
+        )
+    }
+
+    fn has_default_value(&self, type_: &Type) -> bool {
+        matches!(
+            type_,
+            Type::Int8
+                | Type::Int16
+                | Type::Int32
+                | Type::Int64
+                | Type::Int128
+                | Type::UInt8
+                | Type::UInt16
+                | Type::UInt32
+                | Type::UInt64
+                | Type::UInt128
+                | Type::Float32
+                | Type::Float64
+                | Type::Bool
+                | Type::Char
+        )
+    }
+
+    fn can_convert_to(&self, from: &Type, to: &Type) -> bool {
+        match (from, to) {
+            (Type::Int8, Type::Int16)
+            | (Type::Int8, Type::Int32)
+            | (Type::Int8, Type::Int64)
+            | (Type::Int8, Type::Int128)
+            | (Type::Int8, Type::UInt8)
+            | (Type::Int8, Type::UInt16)
+            | (Type::Int8, Type::UInt32)
+            | (Type::Int8, Type::UInt64)
+            | (Type::Int8, Type::UInt128)
+            | (Type::Int8, Type::Float32)
+            | (Type::Int8, Type::Float64) => true,
+            (Type::Int32, Type::Int64)
+            | (Type::Int32, Type::Int128)
+            | (Type::Int32, Type::UInt32)
+            | (Type::Int32, Type::UInt64)
+            | (Type::Int32, Type::UInt128)
+            | (Type::Int32, Type::Float32)
+            | (Type::Int32, Type::Float64) => true,
+            (Type::Float32, Type::Float64) => true,
+            _ => false,
+        }
+    }
+
+    fn type_has_trait(&self, type_: &Type, trait_name: &str) -> bool {
+        if let Some(primitives) = self.implicit_traits_for_type(type_) {
+            return primitives.iter().any(|&t| t == trait_name);
+        }
+        false
+    }
+
+    fn implicit_traits_for_type(&self, type_: &Type) -> Option<Vec<&'static str>> {
+        match type_ {
+            Type::Int8
+            | Type::Int16
+            | Type::Int32
+            | Type::Int64
+            | Type::Int128
+            | Type::UInt8
+            | Type::UInt16
+            | Type::UInt32
+            | Type::UInt64
+            | Type::UInt128
+            | Type::Float32
+            | Type::Float64
+            | Type::Bool
+            | Type::Char => Some(vec![
+                "Copy",
+                "Clone",
+                "Default",
+                "Sized",
+                "Debug",
+                "Display",
+                "PartialEq",
+                "Eq",
+                "Hash",
+                "Send",
+                "Sync",
+            ]),
+            Type::Str | Type::String => Some(vec![
+                "Clone",
+                "Sized",
+                "Debug",
+                "Display",
+                "PartialEq",
+                "Eq",
+                "Hash",
+                "Send",
+                "Sync",
+            ]),
+            Type::Reference(_) | Type::Pointer(_) => Some(vec!["Sized", "Send", "Sync"]),
+            _ => None,
+        }
+    }
 }
 
 pub struct TypeChecker {
@@ -781,6 +955,144 @@ impl TypeChecker {
             _ => {}
         }
         Ok(())
+    }
+
+    fn infer_from_context(&mut self, expected: &Option<Type>, inferred: Type) -> Type {
+        match expected {
+            Some(exp) => {
+                let _ = self.env.unify(exp, &inferred);
+                exp.clone()
+            }
+            None => inferred,
+        }
+    }
+
+    fn infer_complex_expression(&mut self, expr: &Expr, context: Option<Type>) -> Type {
+        let inferred = self.infer_expr(expr);
+        self.infer_from_context(&context, inferred)
+    }
+
+    fn infer_closure_type(&mut self, closure: &Closure) -> Type {
+        let param_types: Vec<Type> = closure
+            .params
+            .iter()
+            .map(|p| p.param_type.clone())
+            .collect();
+
+        let return_type = match &closure.return_type {
+            Some(rt) => rt.clone(),
+            None => self.infer_from_block(&closure.body),
+        };
+
+        Type::Function(Box::new(return_type), param_types)
+    }
+
+    fn infer_from_block(&mut self, block: &Block) -> Type {
+        let mut last_type = Type::Void;
+        for stmt in &block.stmts {
+            last_type = self.infer_node(stmt);
+        }
+        last_type
+    }
+
+    fn infer_return_type(&mut self, body: &Option<Block>, declared_return: &Option<Type>) -> Type {
+        let inferred_return = match body {
+            Some(block) => {
+                let block_type = self.infer_from_block(block);
+
+                if let Some(last_stmt) = block.stmts.last() {
+                    match last_stmt {
+                        ASTNode::Return(expr) => match expr {
+                            Some(e) => self.infer_node(e),
+                            None => Type::Void,
+                        },
+                        _ => block_type,
+                    }
+                } else {
+                    Type::Void
+                }
+            }
+            None => Type::Void,
+        };
+
+        match declared_return {
+            Some(declared) => {
+                let _ = self.env.unify(declared, &inferred_return);
+                declared.clone()
+            }
+            None => inferred_return,
+        }
+    }
+
+    fn infer_match_arms(&mut self, arms: &[MatchArm]) -> Type {
+        if arms.is_empty() {
+            return Type::Void;
+        }
+
+        let arm_types: Vec<Type> = arms.iter().map(|arm| self.infer_match_arm(arm)).collect();
+
+        if let Some(first) = arm_types.first() {
+            for arm_type in arm_types.iter().skip(1) {
+                let _ = self.env.unify(first, arm_type);
+            }
+            first.clone()
+        } else {
+            Type::Void
+        }
+    }
+
+    fn infer_match_arm(&mut self, arm: &MatchArm) -> Type {
+        self.infer_node(&arm.body)
+    }
+
+    fn infer_from_if_expr(&mut self, if_stmt: &IfStmt) -> Type {
+        let then_type = self.infer_node(&ASTNode::Block(if_stmt.then_block.clone()));
+
+        let else_type = match &if_stmt.else_block {
+            Some(else_block) => self.infer_node(else_block),
+            None => Type::Void,
+        };
+
+        let _ = self.env.unify(&then_type, &else_type);
+        then_type
+    }
+
+    fn infer_loop_type(&mut self, loop_stmt: &LoopStmt) -> Type {
+        self.infer_from_block(&loop_stmt.body)
+    }
+
+    fn infer_while_type(&mut self, while_stmt: &WhileStmt) -> Type {
+        self.infer_from_block(&while_stmt.body)
+    }
+
+    fn infer_for_type(&mut self, for_stmt: &ForStmt) -> Type {
+        self.infer_from_block(&for_stmt.body)
+    }
+
+    fn infer_try_type(&mut self, try_stmt: &AttemptStmt) -> Type {
+        let try_type = self.infer_from_block(&try_stmt.try_block);
+        let recover_type = self.infer_from_block(&try_stmt.recover_block);
+
+        let _ = self.env.unify(&try_type, &recover_type);
+        recover_type
+    }
+
+    fn resolve_type_vars(&mut self, t: &Type) -> Type {
+        self.env.substitute(t)
+    }
+
+    fn unify_all(&mut self, types: &[Type]) -> Result<Type, String> {
+        if types.is_empty() {
+            return Ok(Type::Void);
+        }
+
+        let mut result = types[0].clone();
+        for t in types.iter().skip(1) {
+            self.env.unify(&result, t)?;
+            result = self.env.substitute(&result);
+        }
+
+        Ok(result)
     }
 }
 

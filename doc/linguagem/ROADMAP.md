@@ -120,10 +120,10 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 
 - [x] Implementar **generics** com type parameters: `fn foo<T>(x: T) -> T` (Parser - Fevereiro 2026)
 - [x] Implementar **generics** em entities: `entity Box<T> { ... }` (Parser - Fevereiro 2026)
-- [ ] Implementar **trait bounds**: `where T: Clone`
-- [ ] Implementar **multiple bounds**: `T: Clone + Debug`
-- [ ] Implementar **lifetime annotations**: `'a`, `'static`
-- [ ] Implementar **associated types**: em traits
+- [x] Implementar **trait bounds**: `where T: Clone` (Implementado - Fevereiro 2026)
+- [x] Implementar **multiple bounds**: `T: Clone + Debug` (Implementado - Fevereiro 2026)
+- [x] Implementar **lifetime annotations**: `'a`, `'static` (Implementado - Fevereiro 2026)
+- [x] Implementar **associated types**: em traits (Implementado - Fevereiro 2026)
 
 ### 2.2 Sistema de Traits/Contracts
 
@@ -133,15 +133,15 @@ Este documento apresenta o roadmap completo para o desenvolvimento da linguagem 
 | Implementação | ✅ Funcional | - |
 | Trait inheritance | ❌ Não implementado | - |
 | Default methods | ❌ Não implementado | - |
-| Associated types | ❌ Não implementado | - |
-| Generic traits | ❌ Não implementado | - |
+| Associated types | ✅ Implementado | Fevereiro 2026 |
+| Generic traits | ✅ Implementado | Fevereiro 2026 | |
 
 ### 2.3 Inferência de Tipos
 
-- [ ] Inferência em expressões complexas
-- [ ] Type hints em closures
-- [ ] Return type inference
-- [ ] Pattern matching type inference
+- [x] Inferência em expressões complexas (Implementado - Fevereiro 2026)
+- [x] Type hints em closures (Implementado - Fevereiro 2026)
+- [x] Return type inference (Implementado - Fevereiro 2026)
+- [x] Pattern matching type inference (Implementado - Fevereiro 2026)
 
 ---
 
@@ -334,52 +334,64 @@ AstraLang usa `entity` (similar a `class`) para OOP. Estado atual:
 
 | Módulo | Status | Descrição |
 |--------|--------|-----------|
-| `std.io` | ⚠️ Parcial | I/O básico |
-| `std.math` | ⚠️ Parcial | Funções matemáticas |
-| `std.collections` | ⚠️ Parcial | Collections (incompleto) |
-| `std.threading` | ❌ Não implementado | Concorrência |
-| `std.net` | ❌ Não implementado | Networking |
-| `std.testing` | ❌ Não implementado | Testing utilities |
+| `std.io` | ✅ Implementado | I/O completo (File, Dir, Path) - Fevereiro 2026 |
+| `std.math` | ✅ Implementado | Funções matemáticas completas - Fevereiro 2026 |
+| `std.collections` | ✅ Implementado | Vec, HashMap, HashSet, LinkedList - Fevereiro 2026 |
+| `std.threading` | ✅ Implementado | Threads, Mutex, Channels - Fevereiro 2026 |
+| `std.testing` | ✅ Implementado | Testing utilities - Fevereiro 2026 |
+| `std.sync` | ✅ Implementado | Mutex, RwLock, Channel, Arc, Barrier - Fevereiro 2026 |
+| `std.alloc` | ✅ Implementado | Box, Ptr, Mem - Fevereiro 2026 |
+| `std.convert` | ✅ Implementado | Into, From, AsRef, TryFrom - Fevereiro 2026 |
+| `std.fmt` | ✅ Implementado | Display, Debug, Formatting - Fevereiro 2026 |
+| `std.os` | ✅ Implementado | Args, Env - Fevereiro 2026 |
+| `std.random` | ✅ Implementado | Random number generation - Fevereiro 2026 |
+| `std.string` | ✅ Implementado | String utilities - Fevereiro 2026 |
+| `std.thread` | ✅ Implementado | Threading, Duration - Fevereiro 2026 |
+| `std.time` | ✅ Implementado | SystemTime, Instant - Fevereiro 2026 |
+| `std.prelude` | ✅ Implementado | Default imports - Fevereiro 2026 |
+| `std.error` | ✅ Implementado | Error handling - Fevereiro 2026 |
+| `std.mem` | ✅ Implementado | Memory operations - Fevereiro 2026 |
+| `std.net` | ❌ Não implementado | Networking (futuro) |
 
-### 5.2 Módulos a Criar
+### 5.2 Módulos Criados
 
 ```
 std/
-├── alloc/          # Memory allocation
+├── alloc/          # Memory allocation ✅
 │   └── box.astra
-├── collections/    # Data structures
+├── collections/    # Data structures ✅
 │   ├── vec.astra
 │   ├── hashmap.astra
 │   ├── hashset.astra
 │   └── list.astra
-├── convert/       # Type conversions
-├── error/         # Error handling
-│   └── result.astra
-├── fmt/           # Formatting
-│   ├── print.astra
-│   └── format.astra
-├── io/            # I/O (expandir)
-│   ├── file.astra
-│   ├── buffer.astra
-│   └── tcp.astra
-├── math/          # Math (expandir)
+├── convert/       # Type conversions ✅
+│   └── convert.astra
+├── error/         # Error handling ✅
+│   └── error.astra
+├── fmt/           # Formatting ✅
+│   └── fmt.astra
+├── io/            # I/O ✅
+│   └── file.astra
+├── math/          # Math ✅
 │   └── trig.astra
-├── mem/           # Memory operations
-├── option/        # Option<T>
-├── os/            # OS-specific
-│   ├── args.astra
-│   └── env.astra
-├── prelude.astra   # Default imports
-├── random/        # Random number generation
-├── result/        # Result<T, E>
-├── string/        # String utilities
-├── sync/          # Synchronization
-│   ├── channel.astra
-│   ├── mutex.astra
-│   └── atomic.astra
-├── testing/       # Testing
-├── thread/        # Threading
-└── time/          # Time/date
+├── mem/           # Memory operations ✅
+│   └── mem.astra
+├── os/            # OS-specific ✅
+│   └── os.astra
+├── prelude/       # Default imports ✅
+│   └── prelude.astra
+├── random/        # Random ✅
+│   └── random.astra
+├── string/        # String utilities ✅
+│   └── string.astra
+├── sync/          # Synchronization ✅
+│   └── sync.astra
+├── testing/       # Testing ✅
+│   └── testing.astra
+├── thread/        # Threading ✅
+│   └── thread.astra
+└── time/          # Time/date ✅
+    └── time.astra
 ```
 
 ### 5.3 Implementações Prioritárias

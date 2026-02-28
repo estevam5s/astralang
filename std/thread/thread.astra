@@ -1,0 +1,189 @@
+// ============================================
+// Stdlib Thread - Threading
+// ============================================
+
+pub struct Thread {
+    id: ThreadId,
+    handle: ThreadHandle,
+}
+
+pub struct ThreadId(u64);
+
+pub struct ThreadHandle {
+    // OS-specific handle
+}
+
+impl Thread {
+    pub fn spawn<F, T>(f: F) -> Thread where F: FnOnce() -> T {
+        let handle = thread_create(f);
+        
+        Thread {
+            id: get_current_thread_id(),
+            handle,
+        }
+    }
+
+    pub fn join(self: &mut Thread) {
+        thread_join(self.handle);
+    }
+
+    pub fn id(self: &Thread) -> ThreadId {
+        self.id
+    }
+
+    pub fn is_alive(self: &Thread) -> bool {
+        thread_is_alive(self.handle)
+    }
+}
+
+pub fn sleep(duration: Duration) {
+    thread_sleep(duration);
+}
+
+pub fn yield_now() {
+    thread_yield();
+}
+
+pub fn current() -> Thread {
+    Thread {
+        id: get_current_thread_id(),
+        handle: ThreadHandle {},
+    }
+}
+
+pub fn current_id() -> ThreadId {
+    get_current_thread_id()
+}
+
+// ===== THREAD LOCAL =====
+
+pub struct ThreadLocal<T> {
+    // Would use OS thread local storage
+}
+
+impl<T> ThreadLocal<T> {
+    pub fn new() -> ThreadLocal<T> {
+        ThreadLocal {}
+    }
+
+    pub fn get(self: &ThreadLocal<T>) -> Option<&T> {
+        // Would get from TLS
+        Option::None
+    }
+
+    pub fn set(self: &mut ThreadLocal<T>, value: T) {
+        // Would set in TLS
+    }
+
+    pub fn remove(self: &ThreadLocal<T>) {
+        // Would remove from TLS
+    }
+}
+
+// ===== SCOPED THREADS =====
+
+pub struct ScopedThread<'a, F> {
+    handle: ThreadHandle,
+    _marker: &'a (),
+}
+
+impl<'a, F> ScopedThread<'a, F> {
+    pub fn join(self: &mut ScopedThread<'a, F>) {
+        thread_join(self.handle);
+    }
+}
+
+pub fn scope<'a, F, T>(f: fn(&Scope<'a>) -> T) -> T where F: FnOnce() + 'a {
+    let scope = Scope::new();
+    f(&scope)
+}
+
+pub struct Scope<'a> {
+    threads: Vec<ThreadHandle>,
+    _marker: &'a (),
+}
+
+impl<'a> Scope<'a> {
+    fn new() -> Scope<'a> {
+        Scope {
+            threads: Vec::new(),
+            _marker: &(),
+        }
+    }
+
+    pub fn spawn<F, T>(self: &Scope<'a>, f: F) -> ScopedThread<'a, F> where F: FnOnce() -> T {
+        let handle = thread_create(f);
+        
+        ScopedThread {
+            handle,
+            _marker: self._marker,
+        }
+    }
+}
+
+// ===== DURATION =====
+
+pub struct Duration {
+    secs: u64,
+    nanos: u32,
+}
+
+impl Duration {
+    pub fn new(secs: u64, nanos: u32) -> Duration {
+        Duration { secs, nanos }
+    }
+
+    pub fn from_secs(secs: u64) -> Duration {
+        Duration { secs, nanos: 0 }
+    }
+
+    pub fn from_millis(millis: u64) -> Duration {
+        Duration {
+            secs: millis / 1000,
+            nanos: ((millis % 1000) * 1000000) as u32,
+        }
+    }
+
+    pub fn from_micros(micros: u64) -> Duration {
+        Duration {
+            secs: micros / 1000000,
+            nanos: ((micros % 1000000) * 1000) as u32,
+        }
+    }
+
+    pub fn from_nanos(nanos: u64) -> Duration {
+        Duration {
+            secs: nanos / 1000000000,
+            nanos: (nanos % 1000000000) as u32,
+        }
+    }
+
+    pub fn as_secs(self: &Duration) -> u64 {
+        self.secs
+    }
+
+    pub fn as_millis(self: &Duration) -> u64 {
+        self.secs * 1000 + (self.nanos / 1000000) as u64
+    }
+
+    pub fn as_micros(self: &Duration) -> u64 {
+        self.secs * 1000000 + (self.nanos / 1000) as u64
+    }
+
+    pub fn as_nanos(self: &Duration) -> u64 {
+        self.secs * 1000000000 + self.nanos as u64
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn thread_create<F, T>(f: F) -> ThreadHandle;
+    fn thread_join(handle: ThreadHandle);
+    fn thread_is_alive(handle: ThreadHandle) -> bool;
+    fn thread_sleep(duration: Duration);
+    fn thread_yield();
+    fn get_current_thread_id() -> ThreadId;
+}
+
+struct ThreadHandle {}

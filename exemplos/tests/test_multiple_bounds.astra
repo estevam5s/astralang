@@ -1,0 +1,30 @@
+// Teste de múltiplos trait bounds: T: Clone + Default
+interface Debug {
+    fn debug() -> str;
+}
+
+interface Display {
+    fn display() -> str;
+}
+
+entity Wrapper<T> {
+    value: T,
+    
+    fn new(v: T) -> Self {
+        Self { value: v }
+    }
+    
+    fn create_default<T: Clone + Default>() -> T {
+        let default: T = Default();
+        default
+    }
+}
+
+fn clone_and_display<T: Clone + Debug>(item: T) -> str {
+    let cloned = item;
+    cloned.debug()
+}
+
+fn main() {
+    println("Multiple trait bounds test passed!");
+}

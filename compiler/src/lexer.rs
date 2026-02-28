@@ -268,6 +268,36 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, CompileError> {
                     }
                 }
             }
+            // Lifetimes: 'a, 'static, etc.
+            '\'' => {
+                chars.next();
+                column += 1;
+                let start = column;
+                let mut lexeme = String::new();
+                while let Some(&c) = chars.peek() {
+                    if c.is_alphanumeric() || c == '_' {
+                        lexeme.push(c);
+                        chars.next();
+                        column += 1;
+                    } else {
+                        break;
+                    }
+                }
+                if lexeme.is_empty() {
+                    return Err(CompileError {
+                        message: "Lifetime expected after '".to_string(),
+                        line,
+                        column,
+                        filename: String::new(),
+                    });
+                }
+                let token_type = if lexeme == "static" {
+                    TokenType::KwStatic
+                } else {
+                    TokenType::Identifier
+                };
+                tokens.push(Token::new(token_type, format!("'{}", lexeme), line, start));
+            }
             // Identificadores e palavras reservadas
             'a'..='z' | 'A'..='Z' | '_' => {
                 let start = column;

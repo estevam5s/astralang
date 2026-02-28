@@ -244,9 +244,14 @@ impl Parser {
             loop {
                 let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
                 generic_param_names.push(param.lexeme.clone());
+
+                let bounds = self.parse_trait_bounds()?;
+                let lifetime = self.parse_lifetime_annotation()?;
+
                 generics.push(GenericParam {
                     name: param.lexeme,
-                    bounds: Vec::new(),
+                    bounds,
+                    lifetime,
                 });
                 if !self.match_any(&[TokenType::Comma]) {
                     break;
@@ -509,9 +514,12 @@ impl Parser {
             loop {
                 let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
                 generic_param_names.push(param.lexeme.clone());
+                let bounds = self.parse_trait_bounds()?;
+                let lifetime = self.parse_lifetime_annotation()?;
                 generics.push(GenericParam {
                     name: param.lexeme,
-                    bounds: Vec::new(),
+                    bounds,
+                    lifetime,
                 });
                 if !self.match_any(&[TokenType::Comma]) {
                     break;
@@ -593,15 +601,56 @@ impl Parser {
         let _ = self.advance();
         let name_token = self.consume(TokenType::Identifier, "Esperado nome do contract")?;
 
+        let mut generic_bounds = Vec::new();
+        if self.check(TokenType::Less) {
+            self.advance();
+            loop {
+                let bound_name = self.consume(TokenType::Identifier, "Esperado trait bound")?;
+                let bound = TypeBound::from_string(&bound_name.lexeme)
+                    .unwrap_or(TypeBound::Implements(bound_name.lexeme));
+                generic_bounds.push(bound);
+                if !self.match_any(&[TokenType::Comma, TokenType::Plus]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::Greater, "Esperado '>' após generics")?;
+        }
+
         self.consume(TokenType::LBrace, "Esperado '{' após nome do contract")?;
 
         let mut methods = Vec::new();
+        let mut associated_types = Vec::new();
+
         while !self.check(TokenType::RBrace) && !self.is_at_end() {
             if self.check(TokenType::KwFn) {
                 match self.interface_method() {
                     Ok(f) => methods.push(f),
                     _ => {}
                 }
+            } else if self.check(TokenType::KwType) {
+                self.advance();
+                let type_name =
+                    self.consume(TokenType::Identifier, "Esperado nome do associated type")?;
+                let mut bounds = Vec::new();
+                if self.check(TokenType::Colon) {
+                    self.advance();
+                    loop {
+                        let bound_name =
+                            self.consume(TokenType::Identifier, "Esperado trait bound")?;
+                        let bound = TypeBound::from_string(&bound_name.lexeme)
+                            .unwrap_or(TypeBound::Implements(bound_name.lexeme));
+                        bounds.push(bound);
+                        if !self.match_any(&[TokenType::Plus]) {
+                            break;
+                        }
+                    }
+                }
+                self.consume(TokenType::Semicolon, "Esperado ';' após associated type")?;
+                associated_types.push(AssociatedTypeDecl {
+                    name: type_name.lexeme,
+                    bounds,
+                    default_type: None,
+                });
             }
         }
 
@@ -610,9 +659,10 @@ impl Parser {
         Ok(ASTNode::Contract(ContractDecl {
             name: name_token.lexeme,
             methods,
-            generic_bounds: Vec::new(),
+            generic_bounds,
             parent_contracts: Vec::new(),
             default_implementations: Vec::new(),
+            associated_types,
         }))
     }
 
@@ -674,6 +724,25 @@ impl Parser {
         let _ = self.advance();
         let name_token = self.consume(TokenType::Identifier, "Esperado nome do struct")?;
 
+        let mut generics = Vec::new();
+        if self.check(TokenType::Less) {
+            self.advance();
+            loop {
+                let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
+                let bounds = self.parse_trait_bounds()?;
+                let lifetime = self.parse_lifetime_annotation()?;
+                generics.push(GenericParam {
+                    name: param.lexeme,
+                    bounds,
+                    lifetime,
+                });
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+            self.consume(TokenType::Greater, "Esperado '>' após genéricos")?;
+        }
+
         self.consume(TokenType::LBrace, "Esperado '{' após nome do struct")?;
 
         let mut fields = Vec::new();
@@ -687,7 +756,7 @@ impl Parser {
             name: name_token.lexeme,
             fields,
             vis: Visibility::Public,
-            generics: Vec::new(),
+            generics,
         }))
     }
 
@@ -700,9 +769,12 @@ impl Parser {
             self.advance();
             loop {
                 let param = self.consume(TokenType::Identifier, "Esperado parâmetro genérico")?;
+                let bounds = self.parse_trait_bounds()?;
+                let lifetime = self.parse_lifetime_annotation()?;
                 generics.push(GenericParam {
                     name: param.lexeme,
-                    bounds: Vec::new(),
+                    bounds,
+                    lifetime,
                 });
                 if !self.match_any(&[TokenType::Comma]) {
                     break;
@@ -1915,6 +1987,74 @@ impl Parser {
 pub fn parse(tokens: Vec<Token>) -> Result<ASTNode, CompileError> {
     let mut parser = Parser::new(tokens);
     parser.parse()
+}
+
+impl Parser {
+    fn parse_trait_bounds(&mut self) -> Result<Vec<TypeBound>, CompileError> {
+        let mut bounds = Vec::new();
+
+        if self.check(TokenType::Colon) {
+            self.advance();
+            loop {
+                let bound_name = self.consume(TokenType::Identifier, "Esperado trait bound")?;
+                let bound = TypeBound::from_string(&bound_name.lexeme)
+                    .unwrap_or(TypeBound::Implements(bound_name.lexeme));
+                bounds.push(bound);
+
+                if !self.match_any(&[TokenType::Plus]) {
+                    break;
+                }
+            }
+        }
+
+        Ok(bounds)
+    }
+
+    fn parse_lifetime_annotation(&mut self) -> Result<Option<Lifetime>, CompileError> {
+        if self.check(TokenType::Colon) {
+            self.advance();
+            if self.check(TokenType::Identifier) && self.peek().lexeme.starts_with('\'') {
+                let token = self.advance();
+                let lifetime_name = token.lexeme.trim_start_matches('\'');
+                let name = lifetime_name.to_string();
+                let is_static = name == "static";
+                return Ok(Some(Lifetime { name, is_static }));
+            }
+        }
+        Ok(None)
+    }
+
+    fn parse_where_clause(&mut self) -> Result<Vec<(Type, Vec<TypeBound>)>, CompileError> {
+        let mut where_clause = Vec::new();
+
+        if self.check(TokenType::KwWhere) {
+            self.advance();
+            loop {
+                let type_ = self.type_()?;
+                self.consume(TokenType::Colon, "Esperado ':' em where clause")?;
+
+                let mut bounds = Vec::new();
+                loop {
+                    let bound_name = self.consume(TokenType::Identifier, "Esperado trait bound")?;
+                    let bound = TypeBound::from_string(&bound_name.lexeme)
+                        .unwrap_or(TypeBound::Implements(bound_name.lexeme));
+                    bounds.push(bound);
+
+                    if !self.match_any(&[TokenType::Plus]) {
+                        break;
+                    }
+                }
+
+                where_clause.push((type_, bounds));
+
+                if !self.match_any(&[TokenType::Comma]) {
+                    break;
+                }
+            }
+        }
+
+        Ok(where_clause)
+    }
 }
 
 #[cfg(test)]
