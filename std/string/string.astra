@@ -1,0 +1,407 @@
+// ============================================
+// Stdlib String - String Utilities
+// ============================================
+
+pub struct String {
+    vec: Vec<u8>,
+}
+
+impl String {
+    pub fn new() -> String {
+        String {
+            vec: Vec::new(),
+        }
+    }
+
+    pub fn with_capacity(capacity: usize) -> String {
+        String {
+            vec: Vec::with_capacity(capacity),
+        }
+    }
+
+    pub fn from(s: str) -> String {
+        let mut result = String::new();
+        
+        let mut i = 0;
+        loop {
+            if i >= s.len() {
+                break;
+            }
+            result.push(s.as_bytes()[i] as char);
+            i += 1;
+        }
+        
+        result
+    }
+
+    pub fn len(self: &String) -> usize {
+        self.vec.len()
+    }
+
+    pub fn is_empty(self: &String) -> bool {
+        self.vec.len() == 0
+    }
+
+    pub fn capacity(self: &String) -> usize {
+        self.vec.capacity()
+    }
+
+    pub fn push(self: &mut String, c: char) {
+        self.vec.push(c as u8);
+    }
+
+    pub fn push_str(self: &mut String, s: str) {
+        let mut i = 0;
+        loop {
+            if i >= s.len() {
+                break;
+            }
+            self.vec.push(s.as_bytes()[i] as char);
+            i += 1;
+        }
+    }
+
+    pub fn pop(self: &mut String) -> Option<char> {
+        self.vec.pop().map(|b| b as char)
+    }
+
+    pub fn clear(self: &mut String) {
+        self.vec.clear();
+    }
+
+    pub fn truncate(self: &mut String, new_len: usize) {
+        self.vec.truncate(new_len);
+    }
+
+    pub fn as_str(self: &String) -> str {
+        let bytes = self.vec.as_slice();
+        let len = bytes.len();
+        // Would need proper conversion
+        ""
+    }
+
+    pub fn as_bytes(self: &[u8]) -> &[u8] {
+        self.vec.as_slice()
+    }
+
+    pub fn contains(self: &String, s: str) -> bool {
+        self.find(s).is_some()
+    }
+
+    pub fn starts_with(self: &String, s: str) -> bool {
+        if s.len() > self.len() {
+            return false;
+        }
+        
+        let mut i = 0;
+        loop {
+            if i >= s.len() {
+                break;
+            }
+            if self.vec.get(i) != Option::Some(s.as_bytes()[i] as char) {
+                return false;
+            }
+            i += 1;
+        }
+        
+        true
+    }
+
+    pub fn ends_with(self: &String, s: str) -> bool {
+        if s.len() > self.len() {
+            return false;
+        }
+        
+        let offset = self.len() - s.len();
+        let mut i = 0;
+        loop {
+            if i >= s.len() {
+                break;
+            }
+            if self.vec.get(offset + i) != Option::Some(s.as_bytes()[i] as char) {
+                return false;
+            }
+            i += 1;
+        }
+        
+        true
+    }
+
+    pub fn find(self: &String, s: str) -> Option<usize> {
+        if s.len() > self.len() {
+            return Option::None;
+        }
+        
+        let mut i = 0;
+        loop {
+            if i > self.len() - s.len() {
+                break;
+            }
+            
+            let mut found = true;
+            let mut j = 0;
+            loop {
+                if j >= s.len() {
+                    break;
+                }
+                if self.vec.get(i + j) != Option::Some(s.as_bytes()[j] as char) {
+                    found = false;
+                    break;
+                }
+                j += 1;
+            }
+            
+            if found {
+                return Option::Some(i);
+            }
+            
+            i += 1;
+        }
+        
+        Option::None
+    }
+
+    pub fn replace(self: &String, from: str, to: str) -> String {
+        let mut result = String::new();
+        
+        let mut i = 0;
+        loop {
+            if i >= self.len() {
+                break;
+            }
+            
+            let mut found = true;
+            let mut j = 0;
+            loop {
+                if j >= from.len() {
+                    break;
+                }
+                if i + j >= self.len() || self.vec.get(i + j) != Option::Some(from.as_bytes()[j] as char) {
+                    found = false;
+                    break;
+                }
+                j += 1;
+            }
+            
+            if found {
+                result.push_str(to);
+                i += from.len();
+            } else {
+                let c = self.vec.get(i).unwrap();
+                result.push(c);
+                i += 1;
+            }
+        }
+        
+        result
+    }
+
+    pub fn split(self: &String, delimiter: str) -> Vec<String> {
+        let mut result = Vec::new();
+        let mut current = String::new();
+        
+        let mut i = 0;
+        loop {
+            if i >= self.len() {
+                break;
+            }
+            
+            let mut is_delim = true;
+            let mut j = 0;
+            loop {
+                if j >= delimiter.len() {
+                    break;
+                }
+                if i + j >= self.len() || self.vec.get(i + j) != Option::Some(delimiter.as_bytes()[j] as char) {
+                    is_delim = false;
+                    break;
+                }
+                j += 1;
+            }
+            
+            if is_delim {
+                result.push(current);
+                current = String::new();
+                i += delimiter.len();
+            } else {
+                current.push(self.vec.get(i).unwrap());
+                i += 1;
+            }
+        }
+        
+        result.push(current);
+        
+        result
+    }
+
+    pub fn trim(self: &String) -> String {
+        self.trim_start().trim_end()
+    }
+
+    pub fn trim_start(self: &String) -> String {
+        let mut start = 0;
+        
+        loop {
+            if start >= self.len() {
+                break;
+            }
+            let c = self.vec.get(start).unwrap();
+            if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
+                break;
+            }
+            start += 1;
+        }
+        
+        let mut result = String::new();
+        let mut i = start;
+        loop {
+            if i >= self.len() {
+                break;
+            }
+            result.push(self.vec.get(i).unwrap());
+            i += 1;
+        }
+        
+        result
+    }
+
+    pub fn trim_end(self: &String) -> String {
+        let mut end = self.len();
+        
+        loop {
+            if end == 0 {
+                break;
+            }
+            let c = self.vec.get(end - 1).unwrap();
+            if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
+                break;
+            }
+            end -= 1;
+        }
+        
+        let mut result = String::new();
+        let mut i = 0;
+        loop {
+            if i >= end {
+                break;
+            }
+            result.push(self.vec.get(i).unwrap());
+            i += 1;
+        }
+        
+        result
+    }
+
+    pub fn to_uppercase(self: &String) -> String {
+        let mut result = String::with_capacity(self.len());
+        
+        let mut i = 0;
+        loop {
+            if i >= self.len() {
+                break;
+            }
+            let c = self.vec.get(i).unwrap();
+            if c >= 'a' && c <= 'z' {
+                result.push((c as i32 - 32) as char);
+            } else {
+                result.push(c);
+            }
+            i += 1;
+        }
+        
+        result
+    }
+
+    pub fn to_lowercase(self: &String) -> String {
+        let mut result = String::with_capacity(self.len());
+        
+        let mut i = 0;
+        loop {
+            if i >= self.len() {
+                break;
+            }
+            let c = self.vec.get(i).unwrap();
+            if c >= 'A' && c <= 'Z' {
+                result.push((c as i32 + 32) as char);
+            } else {
+                result.push(c);
+            }
+            i += 1;
+        }
+        
+        result
+    }
+
+    pub fn chars(self: &String) -> Chars {
+        Chars {
+            string: self,
+            index: 0,
+        }
+    }
+
+    pub fn bytes(self: &String) -> Bytes {
+        Bytes {
+            vec: &self.vec,
+            index: 0,
+        }
+    }
+}
+
+impl String {
+    pub fn from_slice(slice: &[u8]) -> String {
+        let mut result = String::with_capacity(slice.len());
+        
+        let mut i = 0;
+        loop {
+            if i >= slice.len() {
+                break;
+            }
+            result.push(slice[i] as char);
+            i += 1;
+        }
+        
+        result
+    }
+}
+
+// ===== ITERATORS =====
+
+pub struct Chars<'a> {
+    string: &'a String,
+    index: usize,
+}
+
+impl<'a> Chars<'a> {
+    pub fn next(&mut self) -> Option<char> {
+        if self.index >= self.string.len() {
+            Option::None
+        } else {
+            let c = self.string.vec.get(self.index).unwrap();
+            self.index += 1;
+            Option::Some(c)
+        }
+    }
+}
+
+pub struct Bytes<'a> {
+    vec: &'a Vec<u8>,
+    index: usize,
+}
+
+impl<'a> Bytes<'a> {
+    pub fn next(&mut self) -> Option<u8> {
+        if self.index >= self.vec.len() {
+            Option::None
+        } else {
+            let b = self.vec.get(self.index).unwrap() as u8;
+            self.index += 1;
+            Option::Some(b)
+        }
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn strlen(s: *const u8) -> usize;
+}

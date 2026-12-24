@@ -1,0 +1,7 @@
+// Teste sem let - só expression
+fn main() {
+    match 5 {
+        1 => println("one"),
+        _ => println("other")
+    }
+}

@@ -1,0 +1,4 @@
+// Debug test
+fn test() {
+    let x = &1;
+}

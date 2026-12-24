@@ -1,0 +1,256 @@
+// ============================================
+// Stdlib Prelude - Default Imports
+// ============================================
+// Este módulo é automaticamente importado em todos os módulos AstraLang
+// Fornece as funcionalidades mais comuns sem necessidade de imports explícitos
+
+// ===== CORE TRAITS =====
+
+pub trait PartialEq<Rhs = Self> where Rhs: ?Sized {
+    fn eq(self: &Self, other: &Rhs) -> bool;
+    fn ne(self: &Self, other: &Rhs) -> bool { !self.eq(other) }
+}
+
+pub trait Eq: PartialEq<Self> {}
+
+pub trait PartialOrd<Rhs = Self> where Rhs: ?Sized {
+    fn partial_cmp(self: &Self, other: &Rhs) -> Option<Ordering>;
+    fn lt(self: &Self, other: &Rhs) -> bool { self.partial_cmp(other) == Some(Ordering::Less) }
+    fn le(self: &Self, other: &Rhs) -> bool { self.partial_cmp(other) != Some(Ordering::Greater) }
+    fn gt(self: &Self, other: &Rhs) -> bool { self.partial_cmp(other) == Some(Ordering::Greater) }
+    fn ge(self: &Self, other: &Rhs) -> bool { self.partial_cmp(other) != Some(Ordering::Less) }
+}
+
+pub trait Ord: PartialOrd<Self> {
+    fn cmp(self: &Self, other: &Self) -> Ordering;
+}
+
+pub enum Ordering {
+    Less,
+    Equal,
+    Greater,
+}
+
+pub trait Clone: Sized {
+    fn clone(&self) -> Self;
+}
+
+pub trait Copy: Clone {}
+
+pub trait Default {
+    fn default() -> Self;
+}
+
+pub trait Drop {
+    fn drop(&mut self);
+}
+
+pub trait Iterator {
+    type Item;
+    fn next(&mut self) -> Option<Self::Item>;
+}
+
+pub trait IntoIterator {
+    type Item;
+    type IntoIter: Iterator<Item = Self::Item>;
+    fn into_iter(self) -> Self::IntoIter;
+}
+
+pub trait From<T> {
+    fn from(value: T) -> Self;
+}
+
+pub trait Into<T> {
+    fn into(self) -> T;
+}
+
+pub trait Hash {
+    fn hash(&self) -> usize;
+}
+
+// ===== CORE TYPES =====
+
+pub enum Option<T> {
+    Some(T),
+    None,
+}
+
+impl<T> Option<T> {
+    pub fn is_some(self: &Option<T>) -> bool {
+        match self {
+            Option::Some(_) => true,
+            Option::None => false,
+        }
+    }
+
+    pub fn is_none(self: &Option<T>) -> bool {
+        !self.is_some()
+    }
+
+    pub fn unwrap(self: Option<T>) -> T {
+        match self {
+            Option::Some(v) => v,
+            Option::None => panic("Called unwrap on None"),
+        }
+    }
+
+    pub fn unwrap_or(self: Option<T>, default: T) -> T {
+        match self {
+            Option::Some(v) => v,
+            Option::None => default,
+        }
+    }
+
+    pub fn map<U>(self: Option<T>, f: fn(T) -> U) -> Option<U> {
+        match self {
+            Option::Some(v) => Option::Some(f(v)),
+            Option::None => Option::None,
+        }
+    }
+
+    pub fn and_then<U>(self: Option<T>, f: fn(T) -> Option<U>) -> Option<U> {
+        match self {
+            Option::Some(v) => f(v),
+            Option::None => Option::None,
+        }
+    }
+
+    pub fn or(self: Option<T>, alternate: Option<T>) -> Option<T> {
+        match self {
+            Option::Some(_) => self,
+            Option::None => alternate,
+        }
+    }
+
+    pub fn get_or_insert(self: &mut Option<T>, value: T) -> &mut T {
+        if self.is_none() {
+            // Would need interior mutability
+        }
+        // Simplified
+        self
+    }
+}
+
+pub enum Result<T, E> {
+    Ok(T),
+    Err(E),
+}
+
+impl<T, E> Result<T, E> {
+    pub fn is_ok(self: &Result<T, E>) -> bool {
+        match self {
+            Result::Ok(_) => true,
+            Result::Err(_) => false,
+        }
+    }
+
+    pub fn is_err(self: &Result<T, E>) -> bool {
+        !self.is_ok()
+    }
+
+    pub fn unwrap(self: Result<T, E>) -> T {
+        match self {
+            Result::Ok(v) => v,
+            Result::Err(_) => panic("Called unwrap on Err"),
+        }
+    }
+
+    pub fn unwrap_err(self: Result<T, E>) -> E {
+        match self {
+            Result::Ok(_) => panic("Called unwrap_err on Ok"),
+            Result::Err(e) => e,
+        }
+    }
+
+    pub fn unwrap_or(self: Result<T, E>, default: T) -> T {
+        match self {
+            Result::Ok(v) => v,
+            Result::Err(_) => default,
+        }
+    }
+
+    pub fn map<U>(self: Result<T, E>, f: fn(T) -> U) -> Result<U, E> {
+        match self {
+            Result::Ok(v) => Result::Ok(f(v)),
+            Result::Err(e) => Result::Err(e),
+        }
+    }
+
+    pub fn map_err<F>(self: Result<T, E>, f: fn(E) -> F) -> Result<T, F> {
+        match self {
+            Result::Ok(v) => Result::Ok(v),
+            Result::Err(e) => Result::Err(f(e)),
+        }
+    }
+
+    pub fn is_ok_and(self: &Result<T, E>, f: fn(&T) -> bool) -> bool {
+        match self {
+            Result::Ok(v) => f(v),
+            Result::Err(_) => false,
+        }
+    }
+
+    pub fn is_err_and(self: &Result<T, E>, f: fn(&E) -> bool) -> bool {
+        match self {
+            Result::Ok(_) => false,
+            Result::Err(e) => f(e),
+        }
+    }
+}
+
+// ===== FORMATTING =====
+
+pub struct Formatter;
+
+pub struct FormattedResult;
+
+impl FormattedResult {
+    pub fn is_ok(self: &FormattedResult) -> bool { true }
+    pub fn is_err(self: &FormattedResult) -> bool { false }
+}
+
+pub trait Display {
+    fn fmt(self: &Self, f: &mut Formatter) -> FormattedResult;
+}
+
+pub trait Debug {
+    fn fmt(self: &Self, f: &mut Formatter) -> FormattedResult;
+}
+
+// ===== PRINTING =====
+
+pub fn print(s: str) {
+    print_str(s);
+}
+
+pub fn println(s: str) {
+    print_str(s);
+    print_str("\n");
+}
+
+extern "C" {
+    fn print_str(s: *const u8);
+}
+
+// ===== BUILT-IN FUNCTIONS =====
+
+pub fn size_of<T>() -> usize {
+    sizeof::<T>()
+}
+
+pub fn type_name<T>() -> str {
+    "T"
+}
+
+pub fn panic(message: str) {
+    panic_impl(message);
+}
+
+pub fn todo() {
+    panic("Not yet implemented");
+}
+
+extern "C" {
+    fn sizeof<T>() -> usize;
+    fn panic_impl(message: *const u8);
+}

@@ -1,0 +1,14 @@
+// Teste de atributos
+#[inline]
+fn fast_function() -> i64 {
+    42
+}
+
+#[test]
+fn test_something() -> i64 {
+    1
+}
+
+fn main() {
+    println("{}", fast_function());
+}

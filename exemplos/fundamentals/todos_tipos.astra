@@ -1,0 +1,30 @@
+fn main() {
+    let v_i8: i8 = 127;
+    let v_i16: i16 = 32767;
+    let v_i32: i32 = 2147483647;
+    let v_i64: i64 = 9223372036854775807;
+    
+    let v_u8: u8 = 255;
+    let v_u16: u16 = 65535;
+    let v_u32: u32 = 4294967295;
+    let v_u64: u64 = 18446744073709551615;
+    
+    let v_bool: i32 = 1;
+    let v_char: i32 = 90;
+    
+    println("Inteiros com sinal:");
+    println("  i8: {}", v_i8);
+    println("  i16: {}", v_i16);
+    println("  i32: {}", v_i32);
+    println("  i64: {}", v_i64);
+    
+    println("Inteiros sem sinal:");
+    println("  u8: {}", v_u8);
+    println("  u16: {}", v_u16);
+    println("  u32: {}", v_u32);
+    println("  u64: {}", v_u64);
+    
+    println("Outros tipos:");
+    println("  bool: {}", v_bool);
+    println("  char: {}", v_char);
+}

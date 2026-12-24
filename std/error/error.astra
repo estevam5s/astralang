@@ -1,0 +1,58 @@
+// ============================================
+// Stdlib Error - Error Handling
+// ============================================
+
+pub trait Error {
+    fn description(&self) -> str;
+    fn cause(&self) -> Option<&Error> {
+        Option::None
+    }
+}
+
+pub struct ErrorKind {
+    message: str,
+}
+
+impl ErrorKind {
+    pub fn new(message: str) -> ErrorKind {
+        ErrorKind { message }
+    }
+
+    pub fn as_str(self: &ErrorKind) -> str {
+        self.message
+    }
+}
+
+pub trait ResultExt<T, E> {
+    fn unwrap_or_else<F>(self, op: F) -> T where F: Fn() -> T;
+    fn map_err<F, O>(self, op: O) -> Result<T, F> where O: Fn() -> F;
+}
+
+impl<T, E> ResultExt<T, E> for Result<T, E> {
+    fn unwrap_or_else<F>(self, op: F) -> T where F: Fn() -> T {
+        match self {
+            Ok(v) => v,
+            Err(_) => op(),
+        }
+    }
+
+    fn map_err<F, O>(self, op: O) -> Result<T, F> where O: Fn() -> F {
+        match self {
+            Ok(v) => Ok(v),
+            Err(_) => Err(op()),
+        }
+    }
+}
+
+pub trait OptionExt<T> {
+    fn unwrap_or_else<F>(self, op: F) -> T where F: Fn() -> T;
+}
+
+impl<T> OptionExt<T> for Option<T> {
+    fn unwrap_or_else<F>(self, op: F) -> T where F: Fn() -> T {
+        match self {
+            Some(v) => v,
+            None => op(),
+        }
+    }
+}

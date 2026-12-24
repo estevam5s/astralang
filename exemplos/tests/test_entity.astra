@@ -1,0 +1,19 @@
+// Teste de entities
+entity Point {
+    x: i64;
+    y: i64;
+    
+    fn new(x: i64, y: i64) -> Self {
+        Self { x, y }
+    }
+    
+    fn get_x() -> i64 {
+        self.x
+    }
+}
+
+fn main() {
+    let p = Point.new(10, 20);
+    println("x = {}", p.x);
+    println("y = {}", p.y);
+}

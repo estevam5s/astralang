@@ -1,0 +1,23 @@
+// Teste de Generics com múltiplos parâmetros
+fn identity<T>(x: T) -> T {
+    x
+}
+
+fn pair<T, U>(a: T, b: U) -> (T, U) {
+    (a, b)
+}
+
+fn main() {
+    let x = identity<i64>(10);
+    let y = identity(20);
+    
+    let p = pair<i64, i64>(5, 10);
+    let q = pair(1, 2);
+    
+    println("x = {}", x);
+    println("y = {}", y);
+    println("p.0 = {}", p.0);
+    println("p.1 = {}", p.1);
+    println("q.0 = {}", q.0);
+    println("q.1 = {}", q.1);
+}

@@ -1,0 +1,210 @@
+// ============================================
+// Stdlib Alloc - Memory Allocation
+// ============================================
+
+// ===== BOX<T> - Heap allocated value =====
+
+pub struct Box<T> {
+    ptr: *mut T,
+}
+
+impl<T> Box<T> {
+    pub fn new(value: T) -> Box<T> {
+        let ptr = alloc(sizeof::<T>()) as *mut T;
+        ptr.write(value);
+        Box { ptr }
+    }
+
+    pub fn new_uninitialized() -> Box<T> {
+        let ptr = alloc(sizeof::<T>()) as *mut T;
+        Box { ptr }
+    }
+
+    pub fn into_raw(b: Box<T>) -> *mut T {
+        let ptr = b.ptr;
+        free(b.ptr as *const u8);
+        ptr
+    }
+
+    pub fn from_raw(ptr: *mut T) -> Box<T> {
+ }
+    }
+
+           Box { ptr pub fn as_ptr(self: &Box<T>) -> *const T {
+        self.ptr as *const T
+    }
+
+    pub fn as_mut_ptr(self: &mut Box<T>) -> *mut T {
+        self.ptr
+    }
+}
+
+impl<T> Box<T> {
+    pub fn deref(self: &Box<T>) -> &T {
+        &*self.ptr
+    }
+
+    pub fn deref_mut(self: &mut Box<T>) -> &mut T {
+        &mut *self.ptr
+    }
+}
+
+impl<T> Box<T> {
+    pub fn take(self: &mut Box<T>) -> T where T: Default {
+        let mut temp = Box::new(Default());
+        let val = ptr::read(&*temp.ptr);
+        ptr::write(&mut *self.ptr, Default());
+        val
+    }
+
+    pub fn replace(self: &mut Box<T>, value: T) -> T {
+        let old = ptr::read(&*self.ptr);
+        ptr::write(&mut *self.ptr, value);
+        old
+    }
+}
+
+impl<T: Clone> Box<T> {
+    pub fn clone(self: &Box<T>) -> Box<T> {
+        Box::new((*self.ptr).clone())
+    }
+}
+
+impl<T> Drop for Box<T> {
+    fn drop(&mut self) {
+        ptr::drop_in_place(self.ptr);
+        free(self.ptr as *const u8);
+    }
+}
+
+// ===== PTR - Pointer operations =====
+
+pub mod ptr {
+    pub fn read<T>(src: &T) -> T {
+        unsafe { ptr::read(src) }
+    }
+
+    pub fn write<T>(dst: &mut T, val: T) {
+        unsafe { ptr::write(dst, val) }
+    }
+
+    pub fn drop_in_place<T>(ptr: *mut T) {
+        unsafe { ptr::drop_in_place(ptr) }
+    }
+
+    pub fn copy<T>(src: *const T, dst: *mut T, count: usize) {
+        unsafe { ptr::copy(src, dst, count) }
+    }
+
+    pub fn copy_nonoverlapping<T>(src: *const T, dst: *mut T, count: usize) {
+        unsafe { ptr::copy_nonoverlapping(src, dst, count) }
+    }
+
+    pub fn swap<T>(a: &mut T, b: &mut T) {
+        unsafe { ptr::swap(a, b, 1) }
+    }
+
+    pub fn swap_nonoverlapping<T>(a: *mut T, b: *mut T, count: usize) {
+        unsafe { ptr::swap_nonoverlapping(a, b, count) }
+    }
+}
+
+// ===== MEM - Memory operations =====
+
+pub mod mem {
+    pub fn size_of<T>() -> usize {
+        sizeof::<T>()
+    }
+
+    pub fn size_of_val<T>(_: &T) -> usize {
+        sizeof::<T>()
+    }
+
+    pub fn align_of<T>() -> usize {
+        alignof::<T>()
+    }
+
+    pub fn zeroed<T>() -> T where T: Default {
+        Default()
+    }
+
+    pub fn transmute<T, U>(_: T) -> U {
+        unsafe { transmute_impl::<T, U>() }
+    }
+
+    fn transmute_impl<T, U>(t: T) -> U {
+        unsafe { *(&t as *const T as *const U) }
+    }
+
+    pub fn forget<T>(_: T) {
+        // Leak the memory
+    }
+
+    pub fn needs_drop<T>() -> bool {
+        true
+    }
+}
+
+// ===== RAW SLOT =====
+
+pub struct RawSlot<T> {
+    value: *mut T,
+}
+
+impl<T> RawSlot<T> {
+    pub fn new() -> RawSlot<T> {
+        RawSlot { value: 0 as *mut T }
+    }
+
+    pub fn get(self: &RawSlot<T>) -> Option<&T> {
+        if self.value.is_null() {
+            Option::None
+        } else {
+            Option::Some(unsafe { &*self.value })
+        }
+    }
+
+    pub fn get_mut(self: &mut RawSlot<T>) -> Option<&mut T> {
+        if self.value.is_null() {
+            Option::None
+        } else {
+            Option::Some(unsafe { &mut *self.value })
+        }
+    }
+
+    pub fn set(self: &mut RawSlot<T>, value: T) {
+        if !self.value.is_null() {
+            ptr::drop_in_place(self.value);
+        }
+        self.value = alloc(sizeof::<T>()) as *mut T;
+        ptr::write(self.value, value);
+    }
+
+    pub fn take(self: &mut RawSlot<T>) -> Option<T> {
+        if self.value.is_null() {
+            Option::None
+        } else {
+            let val = ptr::read(self.value);
+            self.value = 0 as *mut T;
+            Option::Some(val)
+        }
+    }
+}
+
+impl<T> Drop for RawSlot<T> {
+    fn drop(&mut self) {
+        if !self.value.is_null() {
+            ptr::drop_in_place(self.value);
+            free(self.value as *const u8);
+        }
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn alloc(size: usize) -> *mut u8;
+    fn free(ptr: *const u8);
+    fn sizeof<T>() -> usize;
+    fn alignof<T>() -> usize;
+}

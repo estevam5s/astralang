@@ -1,0 +1,287 @@
+// ============================================
+// Stdlib Sync - Synchronization Primitives
+// ============================================
+
+// ===== MUTEX =====
+
+pub struct Mutex<T> {
+    data: T,
+    locked: bool,
+}
+
+impl<T> Mutex<T> {
+    pub fn new(value: T) -> Mutex<T> {
+        Mutex {
+            data: value,
+            locked: false,
+        }
+    }
+
+    pub fn lock(self: &Mutex<T>) -> MutexGuard<T> {
+        while self.locked {
+            // Spin wait - in real implementation would use OS primitives
+        }
+        MutexGuard {
+            mutex: self,
+        }
+    }
+
+    pub fn try_lock(self: &Mutex<T>) -> Option<MutexGuard<T>> {
+        if self.locked {
+            Option::None
+        } else {
+            Option::Some(MutexGuard { mutex: self })
+        }
+    }
+
+    pub fn get_mut(self: &mut Mutex<T>) -> &mut T {
+        &mut self.data
+    }
+}
+
+pub struct MutexGuard<'a, T> {
+    mutex: &'a Mutex<T>,
+}
+
+impl<'a, T> Drop for MutexGuard<'a, T> {
+    fn drop(&mut self) {
+        self.mutex.locked = false;
+    }
+}
+
+impl<'a, T> Deref for MutexGuard<'a, T> {
+    type Target = T;
+    
+    fn deref(self: &MutexGuard<'a, T>) -> &T {
+        &self.mutex.data
+    }
+}
+
+impl<'a, T> DerefMut for MutexGuard<'a, T> {
+    fn deref_mut(self: &mut MutexGuard<'a, T>) -> &mut T {
+        &mut self.mutex.data
+    }
+}
+
+// ===== RWLOCK =====
+
+pub struct RwLock<T> {
+    data: T,
+    readers: i32,
+    writer_present: bool,
+}
+
+impl<T> RwLock<T> {
+    pub fn new(value: T) -> RwLock<T> {
+        RwLock {
+            data: value,
+            readers: 0,
+            writer_present: false,
+        }
+    }
+
+    pub fn read(self: &RwLock<T>) -> RwLockReadGuard<T> {
+        while self.writer_present {
+            // Wait for writer
+        }
+        RwLockReadGuard {
+            rwlock: self,
+        }
+    }
+
+    pub fn write(self: &RwLock<T>) -> RwLockWriteGuard<T> {
+        while self.readers > 0 || self.writer_present {
+            // Wait
+        }
+        RwLockWriteGuard {
+            rwlock: self,
+        }
+    }
+}
+
+pub struct RwLockReadGuard<'a, T> {
+    rwlock: &'a RwLock<T>,
+}
+
+impl<'a, T> Drop for RwLockReadGuard<'a, T> {
+    fn drop(&mut self) {
+        self.rwlock.readers -= 1;
+    }
+}
+
+pub struct RwLockWriteGuard<'a, T> {
+    rwlock: &'a RwLock<T>,
+}
+
+impl<'a, T> Drop for RwLockWriteGuard<'a, T> {
+    fn drop(&mut self) {
+        self.rwlock.writer_present = false;
+    }
+}
+
+// ===== CHANNEL =====
+
+pub struct Channel<T> {
+    sender: Sender<T>,
+    receiver: Receiver<T>,
+}
+
+impl<T> Channel<T> {
+    pub fn new() -> Channel<T> {
+        let queue = Vec::new();
+        
+        Channel {
+            sender: Sender { queue },
+            receiver: Receiver { queue },
+        }
+    }
+
+    pub fn sender(self: &Channel<T>) -> Sender<T> {
+        self.sender.clone()
+    }
+
+    pub fn receiver(self: &Channel<T>) -> Receiver<T> {
+        self.receiver.clone()
+    }
+}
+
+pub struct Sender<T> {
+    queue: Vec<T>,
+}
+
+impl<T> Clone for Sender<T> {
+    fn clone(self: &Sender<T>) -> Sender<T> {
+        Sender { queue: self.queue }
+    }
+}
+
+impl<T> Sender<T> {
+    pub fn send(self: &mut Sender<T>, value: T) -> Result<(), ()> {
+        self.queue.push(value);
+        Ok(())
+    }
+}
+
+pub struct Receiver<T> {
+    queue: Vec<T>,
+}
+
+impl<T> Receiver<T> {
+    pub fn recv(self: &mut Receiver<T>) -> Option<T> {
+        if self.queue.len() == 0 {
+            Option::None
+        } else {
+            Option::Some(self.queue.remove(0))
+        }
+    }
+
+    pub fn try_recv(self: &mut Receiver<T>) -> Option<T> {
+        self.recv()
+    }
+}
+
+// ===== ARC =====
+
+pub struct Arc<T> {
+    data: *mut T,
+    refcount: *mut i32,
+}
+
+impl<T> Arc<T> {
+    pub fn new(value: T) -> Arc<T> {
+        let data = alloc(sizeof::<T>()) as *mut T;
+        unsafe { *data = value; }
+        
+        let refcount = alloc(sizeof::<i32>()) as *mut i32;
+        unsafe { *refcount = 1; }
+        
+        Arc { data, refcount }
+    }
+
+    pub fn clone(self: &Arc<T>) -> Arc<T> {
+        unsafe { *self.refcount += 1; }
+        Arc {
+            data: self.data,
+            refcount: self.refcount,
+        }
+    }
+
+    pub fn load(self: &Arc<T>) -> &T {
+        unsafe { &*self.data }
+    }
+}
+
+impl<T> Drop for Arc<T> {
+    fn drop(&mut self) {
+        unsafe {
+            *self.refcount -= 1;
+            if *self.refcount == 0 {
+                free(self.data as *const u8);
+                free(self.refcount as *const u8);
+            }
+        }
+    }
+}
+
+// ===== ONCE =====
+
+pub struct Once<T> {
+    value: Option<T>,
+    initialized: bool,
+}
+
+impl<T> Once<T> {
+    pub fn new() -> Once<T> {
+        Once {
+            value: Option::None,
+            initialized: false,
+        }
+    }
+
+    pub fn call_once<F>(self: &mut Once<T>, f: F) -> &T where F: FnOnce() -> T {
+        if !self.initialized {
+            self.value = Option::Some(f());
+            self.initialized = true;
+        }
+        
+        self.value.as_ref().unwrap()
+    }
+
+    pub fn is_initialized(self: &Once<T>) -> bool {
+        self.initialized
+    }
+}
+
+// ===== BARRIER =====
+
+pub struct Barrier {
+    count: i32,
+    waiting: i32,
+}
+
+impl Barrier {
+    pub fn new(n: usize) -> Barrier {
+        Barrier {
+            count: n as i32,
+            waiting: 0,
+        }
+    }
+
+    pub fn wait(self: &mut Barrier) {
+        self.waiting += 1;
+        if self.waiting < self.count {
+            while self.waiting < self.count {
+                // Wait
+            }
+        }
+        self.waiting -= 1;
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn alloc(size: usize) -> *mut u8;
+    fn free(ptr: *const u8);
+    fn sizeof<T>() -> usize;
+}

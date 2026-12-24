@@ -1,0 +1,16 @@
+// ============================================
+// TESTE 4: Loop
+// ============================================
+
+println("=== Teste 4: Loop ===");
+
+let mut contador = 0;
+
+loop {
+    contador = contador + 1;
+    if contador >= 5 {
+        break;
+    }
+}
+
+println("Contador final: {}", contador);

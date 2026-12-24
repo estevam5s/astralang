@@ -1,0 +1,206 @@
+// ============================================
+// Stdlib Mem - Memory Operations
+// ============================================
+
+pub fn size_of<T>() -> usize {
+    sizeof::<T>()
+}
+
+pub fn size_of_val<T>(_: &T) -> usize {
+    sizeof::<T>()
+}
+
+pub fn align_of<T>() -> usize {
+    alignof::<T>()
+}
+
+pub fn align_of_val<T>(_: &T) -> usize {
+    alignof::<T>()
+}
+
+pub fn zeroed<T>() -> T where T: Default {
+    Default()
+}
+
+pub fn transmute<T, U>(value: T) -> U {
+    unsafe { transmute_impl(value) }
+}
+
+fn transmute_impl<T, U>(t: T) -> U {
+    unsafe {
+        let ptr = &t as *const T as *const U;
+        ptr::read(ptr)
+    }
+}
+
+pub fn forget<T>(value: T) {
+    // Leak the memory - value is never dropped
+}
+
+pub fn replace<T>(dest: &mut T, src: T) -> T {
+    let old = ptr::read(dest);
+    ptr::write(dest, src);
+    old
+}
+
+pub fn swap<T>(a: &mut T, b: &mut T) {
+    let temp = ptr::read(a);
+    ptr::write(a, ptr::read(b));
+    ptr::write(b, temp);
+}
+
+pub fn take<T>(dest: &mut T) -> T where T: Default {
+    replace(dest, Default())
+}
+
+pub fn needs_drop<T>() -> bool {
+    true
+}
+
+pub fn is_unaligned<T>(_: &T) -> bool {
+    false
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn sizeof<T>() -> usize;
+    fn alignof<T>() -> usize;
+}
+
+pub mod ptr {
+    pub fn read<T>(src: &T) -> T {
+        unsafe { ptr::read(src) }
+    }
+
+    pub fn read_unaligned<T>(src: &T) -> T {
+        unsafe { ptr::read(src) }
+    }
+
+    pub fn write<T>(dst: &mut T, val: T) {
+        unsafe { ptr::write(dst, val) }
+    }
+
+    pub fn write_unaligned<T>(dst: &mut T, val: T) {
+        unsafe { ptr::write(dst, val) }
+    }
+
+    pub fn drop_in_place<T>(ptr: *mut T) {
+        unsafe { ptr::drop_in_place(ptr) }
+    }
+
+    pub fn copy<T>(src: *const T, dst: *mut T, count: usize) {
+        unsafe { ptr::copy(src, dst, count) }
+    }
+
+    pub fn copy_nonoverlapping<T>(src: *const T, dst: *mut T, count: usize) {
+        unsafe { ptr::copy_nonoverlapping(src, dst, count) }
+    }
+
+    pub fn swap<T>(a: *mut T, b: *mut T, count: usize) {
+        let mut i = 0;
+        loop {
+            if i >= count { break; }
+            let temp read(& =*a.add(i));
+            copy_nonoverlapping(b.add(i), a.add(i), 1);
+            write(&mut *b.add(i), temp);
+            i += 1;
+        }
+    }
+
+    pub fn swap_nonoverlapping<T>(a: *mut T, b: *mut T, count: usize) {
+        let mut i = 0;
+        loop {
+            if i >= count { break; }
+            let temp = read(&*a.add(i));
+            copy_nonoverlapping(b.add(i), a.add(i), 1);
+            write(&mut *b.add(i), temp);
+            i += 1;
+        }
+    }
+
+    pub fn zero<T>(ptr: *mut T, count: usize) {
+        let zero = Zeroable::zero();
+        let mut i = 0;
+        loop {
+            if i >= count { break; }
+            write(&mut *ptr.add(i), zero);
+            i += 1;
+        }
+    }
+
+    pub fn slice_from_raw_parts<T>(ptr: *const T, len: usize) -> &[T] {
+        unsafe { &*ptr }
+    }
+
+    pub fn slice_from_raw_parts_mut<T>(ptr: *mut T, len: usize) -> &mut [T] {
+        unsafe { &mut *ptr }
+    }
+
+    pub fn is_null<T>(ptr: *const T) -> bool {
+        ptr == 0 as *const T
+    }
+
+    pub fn is_null_mut<T>(ptr: *mut T) -> bool {
+        ptr == 0 as *mut T
+    }
+
+    pub fn cast<T, U>(ptr: *const T) -> *const U {
+        ptr as *const U
+    }
+
+    pub fn cast_mut<T, U>(ptr: *mut T) -> *mut U {
+        ptr as *mut U
+    }
+
+    pub fn offset_from<T>(ptr: *const T, base: *const T) -> isize {
+        (ptr as isize - base as isize) / sizeof::<T>() as isize
+    }
+
+    pub fn add<T>(ptr: *const T, count: usize) -> *const T {
+        ptr.add(count)
+    }
+
+    pub fn sub<T>(ptr: *const T, count: usize) -> *const T {
+        ptr.sub(count)
+    }
+}
+
+// ===== TRAITS =====
+
+pub trait Zeroable {
+    fn zero() -> Self;
+}
+
+impl Zeroable for i8 { fn zero() -> Self { 0 } }
+impl Zeroable for i16 { fn zero() -> Self { 0 } }
+impl Zeroable for i32 { fn zero() -> Self { 0 } }
+impl Zeroable for i64 { fn zero() -> Self { 0 } }
+impl Zeroable for i128 { fn zero() -> Self { 0 } }
+impl Zeroable for u8 { fn zero() -> Self { 0 } }
+impl Zeroable for u16 { fn zero() -> Self { 0 } }
+impl Zeroable for u32 { fn zero() -> Self { 0 } }
+impl Zeroable for u64 { fn zero() -> Self { 0 } }
+impl Zeroable for u128 { fn zero() -> Self { 0 } }
+impl Zeroable for f32 { fn zero() -> Self { 0.0 } }
+impl Zeroable for f64 { fn zero() -> Self { 0.0 } }
+impl Zeroable for bool { fn zero() -> Self { false } }
+impl Zeroable for char { fn zero() -> Self { '\0' } }
+
+pub trait Copy: Clone {}
+
+impl Copy for i8 {}
+impl Copy for i16 {}
+impl Copy for i32 {}
+impl Copy for i64 {}
+impl Copy for i128 {}
+impl Copy for u8 {}
+impl Copy for u16 {}
+impl Copy for u32 {}
+impl Copy for u64 {}
+impl Copy for u128 {}
+impl Copy for f32 {}
+impl Copy for f64 {}
+impl Copy for bool {}
+impl Copy for char {}
+impl Copy for () {}

@@ -1,0 +1,252 @@
+// ============================================
+// TESTES AUTOMATIZADOS
+// Framework de Testes Integrado
+// ============================================
+
+module testing {
+
+// ===== TESTES UNITÁRIOS =====
+
+#[test]
+fn test_soma_simples() {
+    let resultado = 2 + 2;
+    assert_eq!(resultado, 4);
+}
+
+#[test]
+fn test_subtracao() {
+    let resultado = 10 - 5;
+    assert_eq!(resultado, 5);
+}
+
+#[test]
+fn test_divisao() {
+    let resultado = 20 / 4;
+    assert_eq!(resultado, 5);
+}
+
+// ===== ASSERTIONS =====
+
+#[test]
+fn test_assertions() {
+    // Basic assertions
+    assert!(true);
+    assert!(1 < 2);
+    
+    // With message
+    assert!(1 == 2, "1 should equal 2");
+    
+    // Equality
+    assert_eq!(1, 1);
+    assert_ne!(1, 2);
+    
+    // Almost equal (floating point)
+    assert_almost_eq!(0.1 + 0.2, 0.3, epsilon = 0.0001);
+}
+
+// ===== TESTES COM SETUP =====
+
+#[setup]
+fn setup_database() {
+    // Runs before each test
+    // Connect to test database
+}
+
+#[teardown]
+fn teardown_database() {
+    // Runs after each test
+    // Clean up test data
+}
+
+#[test]
+fn test_database_insert() {
+    let db = Database::test_mode();
+    db.insert("test", "value");
+    let result = db.get("test");
+    assert_eq!(result, "value");
+}
+
+// ===== TESTES DE ERRO =====
+
+#[test]
+#[should_panic]
+fn test_divisao_por_zero() {
+    let _ = 10 / 0;
+}
+
+#[test]
+fn test_resultado_erro() {
+    let resultado: Result<i32, str> = Err("Erro esperado");
+    
+    if let Err(e) = resultado {
+        assert_eq!(e, "Erro esperado");
+    }
+}
+
+// ===== TESTES PARAMETRIZADOS =====
+
+#[test_cases]
+fn test_potenciacao(base: i32, exp: i32, esperado: i32) {
+    let resultado = base_pow(base, exp);
+    assert_eq!(resultado, esperado);
+}
+// Run with: test_potenciacao[2^0=1]
+// Run with: test_potenciacao[2^1=2]
+// Run with: test_potenciacao[2^2=4]
+
+// ===== BENCHMARKS =====
+
+#[bench]
+fn bench_loop_1milhao(b: &mut Bencher) {
+    b.iter(|| {
+        let mut total = 0;
+        for i in 0..1_000_000 {
+            total += i;
+        }
+        total
+    });
+}
+
+#[bench]
+fn bench_sort_10mil(b: &mut Bencher) {
+    let mut data = generate_random_array(10_000);
+    b.iter(|| {
+        data.sort();
+    });
+}
+
+#[bench]
+fn bench_hashmap_lookup(b: &mut Bencher) {
+    let mut map = HashMap::new();
+    for i in 0..1000 {
+        map.insert(i, i * 2);
+    }
+    
+    b.iter(|| {
+        let mut found = 0;
+        for i in 0..1000 {
+            if map.contains_key(&i) {
+                found += 1;
+            }
+        }
+        found
+    });
+}
+
+// ===== TESTES DE PROPRIEDADES =====
+
+#[test]
+fn test_prop_conmutatividade_soma(a: i32, b: i32) {
+    assert_eq!(a + b, b + a);
+}
+
+#[test]
+fn test_prop_associatividade_soma(a: i32, b: i32, c: i32) {
+    assert_eq!((a + b) + c, a + (b + c));
+}
+
+// ===== MOCKS =====
+
+entity MockDatabase implements Database {
+    calls: Vec<str>,
+    data: HashMap<str, str>,
+    
+    fn new() -> Self {
+        Self { calls: Vec::new(), data: HashMap::new() }
+    }
+    
+    fn insert(&mut self, key: str, value: str) {
+        self.calls.push("insert".to_string());
+        self.data.insert(key, value);
+    }
+    
+    fn get(&self, key: str) -> Option<str> {
+        self.calls.push("get".to_string());
+        self.data.get(&key).map(|s| s.clone())
+    }
+    
+    fn verify_calls(&self, expected: &[str]) {
+        assert_eq!(self.calls.len(), expected.len());
+        for (i, call) in self.calls.iter().enumerate() {
+            assert_eq!(call, expected[i]);
+        }
+    }
+}
+
+#[test]
+fn test_com_mock() {
+    let mut mock = MockDatabase::new();
+    
+    mock.insert("key1", "value1");
+    let result = mock.get("key1");
+    
+    assert_eq!(result, Some("value1".to_string()));
+    mock.verify_calls(&["insert", "get"]);
+}
+
+// ===== TESTES DE INTEGRAÇÃO =====
+
+#[integration_test]
+fn test_api_completa() {
+    // Start test server
+    let server = TestServer::new();
+    
+    // Test endpoint
+    let response = server.get("/api/users");
+    assert_eq!(response.status, 200);
+    
+    // Test with data
+    let response = server.post("/api/users", r#"{"name": "John"}"#);
+    assert_eq!(response.status, 201);
+    
+    // Cleanup
+    server.stop();
+}
+
+#[integration_test]
+fn test_database_migrations() {
+    let db = Database::test_mode();
+    
+    // Run migrations
+    db.migrate();
+    
+    // Verify tables exist
+    assert!(db.table_exists("users"));
+    assert!(db.table_exists("posts"));
+}
+}
+
+// ============================================
+// EXECUTANDO TESTES
+// ============================================
+
+/*
+
+# Todos os testes
+$ astrac test
+
+# Testes unitários apenas
+$ astrac test --unit
+
+# Testes de integração
+$ astrac test --integration
+
+# Testes e2e
+$ astrac test --e2e
+
+# Com coverage
+$ astrac test --coverage
+
+# Filtrar por nome
+$ astrac test --filter test_soma
+
+# Benchmark mode
+$ astrac bench
+
+# Benchmark específico
+$ astrac bench bench_sort
+
+# Verbose
+$ astrac test -v
+
+*/

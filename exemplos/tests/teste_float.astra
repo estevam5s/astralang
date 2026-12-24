@@ -1,0 +1,6 @@
+fn main() {
+    let x: i32 = 42;
+    let y: f64 = 3.14;
+    println("Int: {}", x);
+    println("Float: {}", y);
+}

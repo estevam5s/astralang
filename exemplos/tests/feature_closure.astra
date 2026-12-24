@@ -1,0 +1,6 @@
+// Teste de Closure
+fn main() {
+    let dobrar = |x: i64| -> i64 { x * 2 };
+    let resultado = dobrar(5);
+    println("Closure funciona!");
+}

@@ -1,0 +1,11 @@
+// Teste de Generics - funções
+fn identity<T>(x: T) -> T {
+    x
+}
+
+fn main() {
+    let x = identity(42);
+    let y = identity(3.14);
+    println("x = {}", x);
+    println("y = {}", y);
+}

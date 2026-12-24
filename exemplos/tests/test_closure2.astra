@@ -1,0 +1,5 @@
+// Teste de closure simples
+fn main() {
+    let add = |x| x + 1;
+    println("Closure funciona!");
+}

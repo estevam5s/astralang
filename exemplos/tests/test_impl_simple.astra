@@ -1,0 +1,13 @@
+// Teste simples de struct com impl
+struct Ponto {
+    x: f64,
+    y: f64,
+}
+
+impl Ponto {
+    // apenas comentario
+}
+
+fn main() {
+    println("Impl simples funciona!");
+}

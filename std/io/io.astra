@@ -1,0 +1,237 @@
+// ============================================
+// BIBLIOTECA PADRÃO - STD
+// Módulo de IO (Entrada e Saída)
+// ============================================
+
+module std.io {
+
+// ===== PRINT =====
+
+pub fn print(texto: str) {
+    // Imprime sem nova linha
+}
+
+pub fn println(texto: str) {
+    // Imprime com nova linha
+}
+
+pub fn print_format(format: str, args: &[Any]) {
+    // Impressão formatada
+}
+
+// ===== FILE =====
+
+pub struct File {
+    descriptor: i32,
+}
+
+pub enum FileMode {
+    Read,
+    Write,
+    Append,
+    ReadWrite,
+}
+
+impl File {
+    pub fn open(caminho: str) -> Result<File, IOError> {
+        // Abre arquivo para leitura
+    }
+    
+    pub fn create(caminho: str) -> Result<File, IOError> {
+        // Cria arquivo para escrita
+    }
+    
+    pub fn append(caminho: str) -> Result<File, IOError> {
+        // Abre arquivo para append
+    }
+    
+    pub fn read(&mut self, buffer: &mut [u8]) -> Result<usize, IOError> {
+        // Lê bytes do arquivo
+    }
+    
+    pub fn write(&self, data: &[u8]) -> Result<usize, IOError> {
+        // Escreve bytes no arquivo
+    }
+    
+    pub fn seek(&self, pos: i64) -> Result<i64, IOError> {
+        // Move cursor
+    }
+    
+    pub fn close(&self) -> Result<(), IOError> {
+        // Fecha arquivo
+    }
+    
+    pub fn flush(&self) -> Result<(), IOError> {
+        // Força escrita
+    }
+    
+    pub fn read_to_string(caminho: str) -> Result<String, IOError> {
+        // Lê arquivo inteiro como string
+    }
+    
+    pub fn write_all(caminho: str, conteudo: str) -> Result<(), IOError> {
+        // Escreve string inteira
+    }
+}
+
+// ===== STDIN =====
+
+pub struct Stdin;
+
+impl Stdin {
+    pub fn read_line() -> String {
+        // Lê uma linha do stdin
+    }
+    
+    pub fn read_char() -> char {
+        // Lê um caractere
+    }
+    
+    pub fn read_bytes(buffer: &mut [u8]) -> usize {
+        // Lê bytes
+    }
+}
+
+// ===== STDOUT / STDERR =====
+
+pub struct Stdout;
+
+impl Stdout {
+    pub fn write(texto: str) {
+        // Escreve para stdout
+    }
+    
+    pub fn flush() {
+        // Flush stdout
+    }
+}
+
+pub struct Stderr;
+
+impl Stderr {
+    pub fn write(texto: str) {
+        // Escreve para stderr
+    }
+}
+
+// ===== PATH =====
+
+pub struct Path {
+    path: str,
+}
+
+impl Path {
+    pub fn new(caminho: str) -> Self {
+        Self { path: caminho }
+    }
+    
+    pub fn exists(&self) -> bool {
+        // Verifica se caminho existe
+    }
+    
+    pub fn is_file(&self) -> bool {
+        // Verifica se é arquivo
+    }
+    
+    pub fn is_dir(&self) -> bool {
+        // Verifica se é diretório
+    }
+    
+    pub fn extension(&self) -> Option<str> {
+        // Obtém extensão
+    }
+    
+    pub fn file_name(&self) -> Option<str> {
+        // Obtém nome do arquivo
+    }
+    
+    pub fn parent(&self) -> Option<Path> {
+        // Obtém diretório pai
+    }
+    
+    pub fn join(&self, other: &Path) -> Path {
+        // Junta caminhos
+    }
+}
+
+// ===== DIRECTORY =====
+
+pub fn create_dir(caminho: str) -> Result<(), IOError> {
+    // Cria diretório
+}
+
+pub fn create_dir_all(caminho: str) -> Result<(), IOError> {
+    // Cria diretório e pais
+}
+
+pub fn remove_dir(caminho: str) -> Result<(), IOError> {
+    // Remove diretório
+}
+
+pub fn read_dir(caminho: str) -> Vec<DirEntry> {
+    // Lista entradas de diretório
+}
+
+pub struct DirEntry {
+    path: str,
+    is_file: bool,
+    is_dir: bool,
+}
+
+// ===== ERROR =====
+
+pub struct IOError {
+    mensagem: str,
+    codigo: i32,
+}
+
+impl IOError {
+    pub fn new(mensagem: str) -> Self {
+        Self { mensagem, codigo: 0 }
+    }
+    
+    pub fn message(&self) -> str {
+        self.mensagem
+    }
+    
+    pub fn code(&self) -> i32 {
+        self.codigo
+    }
+}
+
+// ===== BUFFERED IO =====
+
+pub struct BufReader<T> {
+    inner: T,
+    buffer: Vec<u8>,
+}
+
+impl<T> BufReader<T> {
+    pub fn new(inner: T) -> Self {
+        Self { inner, buffer: Vec::new() }
+    }
+    
+    pub fn read_line(&mut self) -> Result<String, IOError> {
+        // Lê linha com buffer
+    }
+}
+
+pub struct BufWriter<T> {
+    inner: T,
+    buffer: Vec<u8>,
+}
+
+impl<T> BufWriter<T> {
+    pub fn new(inner: T) -> Self {
+        Self { inner, buffer: Vec::new() }
+    }
+    
+    pub fn write(&mut self, data: &[u8]) -> Result<(), IOError> {
+        // Escreve com buffer
+    }
+    
+    pub fn flush(&mut self) -> Result<(), IOError> {
+        // Flush buffer
+    }
+}
+}

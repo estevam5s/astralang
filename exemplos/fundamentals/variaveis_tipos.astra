@@ -1,0 +1,22 @@
+fn main() {
+    let x: i32 = 42;
+    let nome: i32 = 42;
+    let versao: i32 = 1;
+    let ativo: i32 = 1;
+    
+    println("Nome: {}", nome);
+    println("Versao: {}", versao);
+    println("Ativo: {}", ativo);
+    
+    let mut contador: i32 = 0;
+    println("Contador inicial: {}", contador);
+    
+    contador = 5;
+    println("Contador: {}", contador);
+    
+    let numero: i32 = 42;
+    let decimal: i32 = 3;
+    
+    println("Numero: {}", numero);
+    println("Decimal: {}", decimal);
+}

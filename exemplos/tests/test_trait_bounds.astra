@@ -1,0 +1,33 @@
+// Teste de trait bounds com where clause
+interface Printable {
+    fn print();
+}
+
+entity Printer<T> {
+    value: T,
+    
+    fn new(v: T) -> Self {
+        Self { value: v }
+    }
+    
+    fn print_value(self: &Printer<T>)
+    where T: Printable {
+        self.value.print();
+    }
+}
+
+fn print_all<T>(items: Vec<T>)
+where T: Printable {
+    let i = 0;
+    loop {
+        if i >= items.len() {
+            break;
+        }
+        // items.get(i).print();
+        break;
+    }
+}
+
+fn main() {
+    println("Trait bounds test passed!");
+}

@@ -1,0 +1,110 @@
+// ============================================
+// Stdlib Fmt - Formatting
+// ============================================
+
+pub trait Display {
+    fn fmt(self: &Self, f: &mut Formatter) -> Result;
+}
+
+pub trait Debug {
+    fn fmt(self: &Self, f: &mut Formatter) -> Result;
+}
+
+pub trait Formatter {
+    fn write_str(self: &mut Self, s: str) -> Result;
+    fn write_char(self: &mut Self, c: char) -> Result;
+    fn write_fmt(self: &mut Self, args: Arguments) -> Result;
+}
+
+pub struct Arguments {
+    pieces: Vec<str>,
+    args: Vec<Box<dyn Display>>,
+}
+
+impl Arguments {
+    pub fn new(pieces: Vec<str>, args: Vec<Box<dyn Display>>) -> Arguments {
+        Arguments { pieces, args }
+    }
+}
+
+pub struct Result {
+    result: Result<i32, ()>,
+}
+
+impl Result {
+    pub fn ok() -> Result {
+        Result { result: Ok(0) }
+    }
+
+    pub fn err() -> Result {
+        Result { result: Err(()) }
+    }
+
+    pub fn is_ok(self: &Result) -> bool {
+        match self.result {
+            Ok(_) => true,
+            Err(_) => false,
+        }
+    }
+
+    pub fn is_err(self: &Result) -> bool {
+        !self.is_ok()
+    }
+}
+
+pub fn format(args: Arguments) -> String {
+    let mut result = String::new();
+    let mut arg_idx = 0;
+    
+    let mut i = 0;
+    loop {
+        if i >= args.pieces.len() {
+            break;
+        }
+        
+        result.push_str(args.pieces[i]);
+        
+        if arg_idx < args.args.len() {
+            // Would need to implement Display for this
+            arg_idx += 1;
+        }
+        
+        i += 1;
+    }
+    
+    result
+}
+
+pub fn print(args: Arguments) {
+    let s = format(args);
+    print_str(s.as_str());
+}
+
+pub fn println(args: Arguments) {
+    let s = format(args);
+    print_str(s.as_str());
+    print_str("\n");
+}
+
+extern "C" {
+    fn print_str(s: *const u8);
+}
+
+impl Display for i32 {
+    fn fmt(self: &i32, f: &mut Formatter) -> Result {
+        // Simplified - just print the number
+        Result::ok()
+    }
+}
+
+impl Display for str {
+    fn fmt(self: &str, f: &mut Formatter) -> Result {
+        f.write_str(self)
+    }
+}
+
+impl Display for String {
+    fn fmt(self: &String, f: &mut Formatter) -> Result {
+        f.write_str(self.as_str())
+    }
+}

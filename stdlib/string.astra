@@ -1,0 +1,165 @@
+// ============================================
+// Stdlib String - Manipulação de strings
+// ============================================
+
+// ===== TIPO STRING =====
+
+// String mutável
+entity String {
+    data: *u8,
+    length: usize,
+    capacity: usize,
+    
+    // Construtor vazio
+    fn new() -> String {
+        let s = String {
+            data: null,
+            length: 0,
+            capacity: 0,
+        };
+        s
+    }
+    
+    // Construtor a partir de literal
+    fn from(s: str) -> String {
+        _astrac_string_from(s)
+    }
+    
+    // Retorna o tamanho
+    fn len(self: &String) -> usize {
+        self.length
+    }
+    
+    // Verifica se está vazia
+    fn is_empty(self: &String) -> bool {
+        self.length == 0
+    }
+    
+    // Obtém caracter em posição
+    fn get_char(self: &String, index: usize) -> char {
+        if index >= self.length {
+            panic("Index out of bounds");
+        }
+        unsafe {
+            *self.data.add(index) as char
+        }
+    }
+    
+    // Concatena strings
+    fn concat(self: &String, other: &String) -> String {
+        _astrac_string_concat(self, other)
+    }
+    
+    // Converte para str
+    fn as_str(self: &String) -> str {
+        unsafe {
+            str::from_raw_parts(self.data, self.length)
+        }
+    }
+    
+    // Limpa a string
+    fn clear(self: &mut String) {
+        self.length = 0;
+        if self.data != null {
+            self.data[0] = 0;
+        }
+    }
+    
+    // push char
+    fn push_char(self: &mut String, c: char) {
+        if self.length >= self.capacity {
+            let new_cap = if self.capacity == 0 { 8 } else { self.capacity * 2 };
+            let new_data = alloc(new_cap);
+            if self.data != null {
+                copy_memory(new_data, self.data, self.length);
+                free(self.data);
+            }
+            self.data = new_data;
+            self.capacity = new_cap;
+        }
+        unsafe {
+            *self.data.add(self.length) = c as u8;
+            self.length += 1;
+            *self.data.add(self.length) = 0;
+        }
+    }
+    
+    // pop char
+    fn pop_char(self: &mut String) -> char {
+        if self.length == 0 {
+            panic("Cannot pop from empty string");
+        }
+        self.length -= 1;
+        unsafe {
+            *self.data.add(self.length) as char
+        }
+    }
+    
+    // substring
+    fn substring(self: &String, start: usize, end: usize) -> String {
+        if start > end || end > self.length {
+            panic("Invalid substring range");
+        }
+        let len = end - start;
+        let result = String::new();
+        // implementação simplificada
+        result
+    }
+    
+    // split
+    fn split(self: &String, delimiter: str) -> Vec<String> {
+        _astrac_string_split(self, delimiter)
+    }
+    
+    // replace
+    fn replace(self: &String, old: str, new: str) -> String {
+        _astrac_string_replace(self, old, new)
+    }
+    
+    // to_uppercase
+    fn to_uppercase(self: &String) -> String {
+        _astrac_string_to_upper(self)
+    }
+    
+    // to_lowercase
+    fn to_lowercase(self: &String) -> String {
+        _astrac_string_to_lower(self)
+    }
+    
+    // trim
+    fn trim(self: &String) -> String {
+        _astrac_string_trim(self)
+    }
+    
+    // starts_with
+    fn starts_with(self: &String, prefix: str) -> bool {
+        _astrac_string_starts_with(self, prefix)
+    }
+    
+    // ends_with
+    fn ends_with(self: &String, suffix: str) -> bool {
+        _astrac_string_ends_with(self, suffix)
+    }
+    
+    // contains
+    fn contains(self: &String, substr: str) -> bool {
+        _astrac_string_contains(self, substr)
+    }
+    
+    // find
+    fn find(self: &String, substr: str) -> usize {
+        _astrac_string_find(self, substr)
+    }
+}
+
+// ===== OPERADORES DE STRING =====
+
+// Concatenação com +
+fn String + String -> String {
+    // implementado via método concat
+}
+
+// Repetição de string
+fn String * usize -> String {
+    // implement via repeat method
+}

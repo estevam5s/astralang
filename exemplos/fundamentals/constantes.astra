@@ -1,0 +1,11 @@
+fn main() {
+    let x: i32 = 10;
+    let pi: i32 = 3;
+    let max_int: i32 = 2147483647;
+    let flag_ativo: i32 = 1;
+
+    println("PI: {}", pi);
+    println("Max Size: {}", x);
+    println("Max Int: {}", max_int);
+    println("Ativo: {}", flag_ativo);
+}

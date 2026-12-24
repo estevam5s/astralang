@@ -1,0 +1,17 @@
+// Teste de tipos float
+fn main() {
+    let a: f64 = 10.5;
+    let b: f64 = 2.5;
+    
+    let soma = a + b;
+    let sub = a - b;
+    let mult = a * b;
+    let div = a / b;
+    
+    println("a = {}", a);
+    println("b = {}", b);
+    println("a + b = {}", soma);
+    println("a - b = {}", sub);
+    println("a * b = {}", mult);
+    println("a / b = {}", div);
+}

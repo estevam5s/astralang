@@ -1,0 +1,10 @@
+// ============================================
+// HELLO WORLD - AstraLang
+// ============================================
+
+fn main() {
+    println("Olá, AstraLang!");
+    println("Valor de x: {}", 10);
+    println("Olá, AstraLang!");
+    println("Bem-vindo à linguagem do futuro!");
+}

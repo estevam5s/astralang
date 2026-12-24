@@ -1,0 +1,7 @@
+// Teste de imports
+use TestModule;
+
+fn main() {
+    let x = TestModule.greet();
+    println("x = {}", x);
+}

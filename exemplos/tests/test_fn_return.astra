@@ -1,0 +1,8 @@
+// Teste de função com return explícito
+fn triple(x: i64) -> i64 {
+    return x + x + x;
+}
+
+fn main() {
+    println("test = {}", 123);
+}

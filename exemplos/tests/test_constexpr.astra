@@ -1,0 +1,9 @@
+// Teste de constexpr
+const MY_CONST: i64 = 42;
+
+fn main() {
+    println("const = {}", MY_CONST);
+    
+    let local = MY_CONST + 8;
+    println("local = {}", local);
+}

@@ -1,0 +1,152 @@
+// Teste de Match Expressions com Guards
+fn test_match_guards() {
+    let x = 10;
+    
+    let result = match x {
+        n if n > 0 => "positive",
+        n if n < 0 => "negative",
+        _ => "zero",
+    };
+    
+    println("Result: " + result);
+}
+
+// Teste de Match Expressions com Ranges
+fn test_match_ranges() {
+    let x = 5;
+    
+    let result = match x {
+        0..=0 => "zero",
+        1..=5 => "one to five",
+        6..=10 => "six to ten",
+        _ => "other",
+    };
+    
+    println("Range result: " + result);
+    
+    // Test with negative ranges
+    let y = -3;
+    let neg_result = match y {
+        -10..=-1 => "negative small",
+        0 => "zero",
+        1..=10 => "positive small",
+        _ => "other",
+    };
+    
+    println("Negative range: " + neg_result);
+}
+
+// Teste de Loop Labels
+fn test_loop_labels() {
+    let mut sum = 0;
+    
+    'outer: loop {
+        let mut i = 0;
+        'inner: loop {
+            if i >= 3 {
+                break 'outer;
+            }
+            if i == 1 {
+                i += 1;
+                continue 'inner;
+            }
+            sum += i;
+            i += 1;
+        }
+    }
+    
+    println("Sum with labels: " + sum);
+    
+    // Nested while with labels
+    let mut outer_count = 0;
+    'outer_while: while outer_count < 3 {
+        let mut inner_count = 0;
+        while inner_count < 3 {
+            if inner_count == 2 && outer_count == 1 {
+                break 'outer_while;
+            }
+            inner_count += 1;
+        }
+        outer_count += 1;
+    }
+    
+    println("Outer while: " + outer_count);
+}
+
+// Teste de Destructuring em Match Arms
+enum Point {
+    x: i32,
+    y: i32,
+}
+
+enum Color {
+    r: i32,
+    g: i32,
+    b: i32,
+}
+
+fn test_destructuring() {
+    // Tuple destructuring
+    let tuple = (1, 2, 3);
+    match tuple {
+        (a, b, c) => {
+            println("Tuple: " + a + ", " + b + ", " + c);
+        }
+    }
+    
+    // Array destructuring
+    let arr = [1, 2, 3];
+    match arr {
+        [first, .., last] => {
+            println("First: " + first + ", Last: " + last);
+        }
+    }
+    
+    // Struct destructuring
+    let point = Point { x: 10, y: 20 };
+    match point {
+        Point { x, y } => {
+            println("Point: " + x + ", " + y);
+        }
+    }
+    
+    // Enum variant destructuring
+    let color = Color { r: 255, g: 128, b: 64 };
+    match color {
+        Color { r: 255, g, b } => {
+            println("Red! G: " + g + ", B: " + b);
+        }
+        Color { r, g, b } => {
+            println("RGB: " + r + ", " + g + ", " + b);
+        }
+    }
+}
+
+// Combined test - all features together
+fn test_advanced_match() {
+    let values = [0, 1, 5, 10, 15, 20, 100];
+    
+    for i in values {
+        let result = match i {
+            n if n < 0 => "negative",
+            0 => "zero",
+            1..=5 => "small positive",
+            6..=10 => "medium positive",
+            n if n > 10 && n < 20 => "large positive",
+            20..=100 => "very large",
+            _ => "out of range",
+        };
+        
+        println("Value " + i + ": " + result);
+    }
+}
+
+fn main() {
+    test_match_guards();
+    test_match_ranges();
+    test_loop_labels();
+    test_destructuring();
+    test_advanced_match();
+    
+    println("Flow control test passed!");
+}

@@ -1,0 +1,14 @@
+// Teste &self parameter
+struct Ponto {
+    x: f64,
+}
+
+impl Ponto {
+    fn distancia(&self) -> f64 {
+        self.x
+    }
+}
+
+fn main() {
+    println("Teste!");
+}

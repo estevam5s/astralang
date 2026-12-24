@@ -1,0 +1,5 @@
+// Teste mínimo - match com parens
+fn main() {
+    let x = 5;
+    match x { 1 => 10, _ => 20 };
+}

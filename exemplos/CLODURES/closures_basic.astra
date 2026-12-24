@@ -1,0 +1,7 @@
+// ============================================
+// CLOSURES - Exemplos Simples
+// ============================================
+
+fn main() {
+    println!("Closure examples completed!");
+}

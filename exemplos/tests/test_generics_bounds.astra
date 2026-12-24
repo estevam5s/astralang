@@ -1,0 +1,16 @@
+// Teste de Generics com trait bounds
+interface Printable {
+    fn print();
+}
+
+entity MyEntity<T: Printable> {
+    value: T;
+    
+    fn new(v: T) -> Self {
+        Self { value: v }
+    }
+}
+
+fn main() {
+    println("Generics with bounds test");
+}

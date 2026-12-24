@@ -1,0 +1,9 @@
+// ============================================
+// TESTE 2: Hello World Simples
+// ============================================
+
+println("=== Teste 2: Hello World ===");
+println("Variaveis e operacoes funcionan!");
+
+let x = 42;
+println("Valor de x: {}", x);

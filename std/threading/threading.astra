@@ -1,0 +1,418 @@
+// ============================================
+// BIBLIOTECA PADRÃO - STD
+// Módulo de Threading e Concorrência
+// ============================================
+
+module std.threading {
+
+// ===== THREAD =====
+
+pub struct Thread {
+    handle: ThreadHandle,
+}
+
+pub struct ThreadHandle {
+    // Platform-specific handle
+}
+
+impl Thread {
+    /// Cria nova thread - O(1)
+    pub fn spawn<F, R>(f: F) -> JoinHandle<R> where F: Fn() -> R + Send {
+        // Create new thread
+        JoinHandle { result: None }
+    }
+    
+    /// Nome da thread
+    pub fn name(&self) -> Option<str> {
+        // Get thread name
+    }
+    
+    /// ID da thread
+    pub fn id(&self) -> ThreadId {
+        ThreadId(0)
+    }
+}
+
+/// Handle para resultado de thread
+pub struct JoinHandle<T> {
+    result: Option<T>,
+}
+
+impl<T> JoinHandle<T> {
+    /// Aguarda thread finalizar e retorna resultado - O(1) a O(∞)
+    pub fn join(self) -> T {
+        // Wait for thread
+        self.result.unwrap()
+    }
+}
+
+/// ID de thread
+pub struct ThreadId(u64);
+
+// ===== MUTEX =====
+/// Mutex para sincronização exclusiva
+/// - lock: O(1)
+/// - unlock: O(1)
+pub struct Mutex<T> {
+    data: T,
+    locked: bool,
+}
+
+impl<T> Mutex<T> {
+    /// Cria novo mutex - O(1)
+    pub fn new(data: T) -> Self {
+        Self { data, locked: false }
+    }
+    
+    /// Adquire lock - O(1) ou bloqueia
+    pub fn lock(&self) -> MutexGuard<T> {
+        // Blocking lock
+        MutexGuard { mutex: self }
+    }
+    
+    /// Tenta adquirir lock - O(1)
+    pub fn try_lock(&self) -> Option<MutexGuard<T>> {
+        if !self.locked {
+            Some(MutexGuard { mutex: self })
+        } else {
+            None
+        }
+    }
+}
+
+/// Guard para mutex
+pub struct MutexGuard<'a, T> {
+    mutex: &'a Mutex<T>,
+}
+
+impl<'a, T> Drop for MutexGuard<'a, T> {
+    fn drop(&mut self) {
+        // Release lock
+    }
+}
+
+impl<'a, T> Deref for MutexGuard<'a, T> {
+    type Target = T;
+    
+    fn deref(&self) -> &T {
+        &self.mutex.data
+    }
+}
+
+impl<'a, T> DerefMut for MutexGuard<'a, T> {
+    fn deref_mut(&mut self) -> &mut T {
+        &mut self.mutex.data
+    }
+}
+
+// ===== RWLOCK =====
+/// Read-Write Lock
+/// - Múltiplos leitores ou um escritor
+pub struct RwLock<T> {
+    data: T,
+    readers: i32,
+    writer_locked: bool,
+}
+
+impl<T> RwLock<T> {
+    pub fn new(data: T) -> Self {
+        Self { data, readers: 0, writer_locked: false }
+    }
+    
+    /// Adquire lock de leitura - O(1)
+    pub fn read(&self) -> RwLockReadGuard<T> {
+        RwLockReadGuard { lock: self }
+    }
+    
+    /// Adquire lock de escrita - O(1) ou bloqueia
+    pub fn write(&self) -> RwLockWriteGuard<T> {
+        RwLockWriteGuard { lock: self }
+    }
+}
+
+pub struct RwLockReadGuard<'a, T> {
+    lock: &'a RwLock<T>,
+}
+
+pub struct RwLockWriteGuard<'a, T> {
+    lock: &'a RwLock<T>,
+}
+
+// ===== CONDITION VARIABLE =====
+
+pub struct Condvar;
+
+impl Condvar {
+    pub fn new() -> Self {
+        Self
+    }
+    
+    /// Espera por notificação - O(∞)
+    pub fn wait(&self, guard: MutexGuard<()>) -> MutexGuard<()> {
+        guard
+    }
+    
+    /// Notifica uma thread - O(1)
+    pub fn notify_one(&self) {
+        // Wake one thread
+    }
+    
+    /// Notifica todas as threads - O(n)
+    pub fn notify_all(&self) {
+        // Wake all threads
+    }
+}
+
+// ===== CHANNEL =====
+/// Channel para comunicação entre threads
+/// - send: O(1) amortizado
+/// - recv: O(1) ou bloqueia
+
+pub struct Channel<T> {
+    sender: Sender<T>,
+    receiver: Receiver<T>,
+}
+
+impl<T> Channel<T> {
+    /// Cria novo channel - O(1)
+    pub fn new() -> (Sender<T>, Receiver<T>) {
+        (Sender { queue: Vec::new() }, Receiver { queue: Vec::new() })
+    }
+}
+
+/// Remetente
+pub struct Sender<T> {
+    queue: Vec<T>,
+}
+
+impl<T> Sender<T> {
+    /// Envia mensagem - O(1) amortizado
+    pub fn send(&self, value: T) -> Result<(), SendError<T>> {
+        self.queue.push(value);
+        Ok(())
+    }
+    
+    /// Tenta enviar - O(1)
+    pub fn try_send(&self, value: T) -> Result<(), SendError<T>> {
+        self.send(value)
+    }
+    
+    /// Envia com timeout
+    pub fn send_timeout(&self, value: T, timeout: Duration) -> Result<(), SendError<T>> {
+        self.send(value)
+    }
+}
+
+/// Receptor
+pub struct Receiver<T> {
+    queue: Vec<T>,
+}
+
+impl<T> Receiver<T> {
+    /// Recebe mensagem - O(1) ou bloqueia
+    pub fn recv(&self) -> Result<T, RecvError> {
+        // Blocking receive
+        self.queue.pop()
+    }
+    
+    /// Tenta receber - O(1)
+    pub fn try_recv(&self) -> Result<T, RecvError> {
+        self.queue.pop().ok_or(RecvError)
+    }
+}
+
+pub struct SendError<T> {
+    value: T,
+}
+
+pub struct RecvError;
+
+impl<T> SendError<T> {
+    pub fn into_inner(self) -> T {
+        self.value
+    }
+}
+
+// ===== ATOMIC =====
+
+pub struct AtomicBool {
+    value: bool,
+}
+
+impl AtomicBool {
+    pub fn new(val: bool) -> Self {
+        Self { value: val }
+    }
+    
+    pub fn load(&self) -> bool {
+        self.value
+    }
+    
+    pub fn store(&self, val: bool) {
+        self.value = val;
+    }
+    
+    pub fn compare_exchange(&self, current: bool, new: bool) -> bool {
+        if self.value == current {
+            self.value = new;
+            true
+        } else {
+            false
+        }
+    }
+}
+
+pub struct AtomicI32 {
+    value: i32,
+}
+
+impl AtomicI32 {
+    pub fn new(val: i32) -> Self {
+        Self { value: val }
+    }
+    
+    pub fn load(&self) -> i32 {
+        self.value
+    }
+    
+    pub fn store(&self, val: i32) {
+        self.value = val;
+    }
+    
+    pub fn fetch_add(&self, val: i32) -> i32 {
+        let old = self.value;
+        self.value += val;
+        old
+    }
+    
+    pub fn fetch_sub(&self, val: i32) -> i32 {
+        let old = self.value;
+        self.value -= val;
+        old
+    }
+    
+    pub fn compare_exchange(&self, current: i32, new: i32) -> i32 {
+        if self.value == current {
+            self.value = new;
+            current
+        } else {
+            self.value
+        }
+    }
+}
+
+pub struct AtomicU32 { /* similar */ }
+pub struct AtomicI64 { /* similar */ }
+pub struct AtomicU64 { /* similar */ }
+pub struct AtomicUsize { /* similar */ }
+
+// ===== ONCE CELL =====
+/// Thread-safe inicialização única
+pub struct OnceCell<T> {
+    data: Option<T>,
+}
+
+impl<T> OnceCell<T> {
+    pub fn new() -> Self {
+        Self { data: None }
+    }
+    
+    /// Inicializa uma vez - O(1) ou O(n) para sincronização
+    pub fn set(&self, value: T) -> Result<(), T> {
+        if self.data.is_none() {
+            self.data = Some(value);
+            Ok(())
+        } else {
+            Err(value)
+        }
+    }
+    
+    /// Obtém valor - O(1)
+    pub fn get(&self) -> Option<&T> {
+        self.data.as_ref()
+    }
+}
+
+// ===== SCOPED THREADS =====
+
+pub fn scoped<'a, F, R>(f: F) -> JoinGuard<'a, R> where F: Fn() -> R + 'a {
+    JoinGuard { result: f() }
+}
+
+pub struct JoinGuard<'a, R> {
+    result: R,
+}
+
+impl<'a, R> JoinGuard<'a, R> {
+    pub fn join(self) -> R {
+        self.result
+    }
+}
+
+// ===== THREAD POOL =====
+
+pub struct ThreadPool {
+    workers: Vec<Thread>,
+    sender: Sender<Job>,
+}
+
+struct Job {
+    // Boxed closure
+}
+
+impl ThreadPool {
+    /// Cria nova pool - O(n) onde n = size
+    pub fn new(size: usize) -> Self {
+        let (tx, rx) = Channel::new();
+        
+        let mut workers = Vec::new();
+        for _ in 0..size {
+            let rx_clone = rx;
+            workers.push(Thread::spawn(move || {
+                loop {
+                    let job = rx_clone.recv();
+                    if let Err(_) = job {
+                        break;
+                    }
+                }
+            }));
+        }
+        
+        Self { workers, sender: tx }
+    }
+    
+    /// Executa tarefa - O(1)
+    pub fn execute<F>(&self, f: F) where F: Fn() + Send {
+        self.sender.send(Job { /* f */ });
+    }
+    
+    /// Finaliza pool
+    pub fn shutdown(self) {
+        // Wait for workers
+    }
+}
+
+// ===== DURATION =====
+
+pub struct Duration {
+    secs: u64,
+    nanos: u32,
+}
+
+impl Duration {
+    pub fn new(secs: u64, nanos: u32) -> Self {
+        Self { secs, nanos }
+    }
+    
+    pub fn from_secs(secs: u64) -> Self {
+        Self { secs, nanos: 0 }
+    }
+    
+    pub fn from_millis(millis: u64) -> Self {
+        Self { secs: millis / 1000, nanos: ((millis % 1000) * 1_000_000) as u32 }
+    }
+    
+    pub fn as_secs(&self) -> u64 { self.secs }
+    pub fn as_millis(&self) -> u64 { self.secs * 1000 + (self.nanos / 1_000_000) as u64 }
+}
+}

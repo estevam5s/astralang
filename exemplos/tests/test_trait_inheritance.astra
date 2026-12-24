@@ -1,0 +1,63 @@
+// Teste de Trait/Contract Inheritance
+interface Printable {
+    fn print();
+}
+
+interface Debugable extends Printable {
+    fn debug() -> str;
+    
+    // Default implementation
+    fn print() {
+        println("Debug: " + self.debug());
+    }
+}
+
+interface Serializable {
+    fn serialize() -> str;
+    
+    // Default implementation
+    fn to_json() -> str {
+        self.serialize()
+    }
+}
+
+// Contract com múltipla herança
+interface Comprehensive extends Debugable + Serializable {
+    fn validate() -> bool;
+    
+    // Default implementation com corpo
+    fn validate() -> bool {
+        true
+    }
+}
+
+entity MyData implements Comprehensive {
+    value: i32,
+    
+    fn new(v: i32) -> Self {
+        Self { value: v }
+    }
+    
+    fn debug() -> str {
+        "MyData(" + self.value + ")"
+    }
+    
+    fn serialize() -> str {
+        "{ value: " + self.value + " }"
+    }
+}
+
+fn main() {
+    let data = MyData::new(42);
+    let debug_str = data.debug();
+    let json = data.to_json();
+    
+    println("Debug: " + debug_str);
+    println("JSON: " + json);
+    
+    // Test default method override
+    let valid = data.validate();
+    println("Valid: " + valid);
+    
+    println("Trait inheritance test passed!");
+}

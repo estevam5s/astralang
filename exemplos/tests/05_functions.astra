@@ -1,0 +1,15 @@
+// ============================================
+// TESTE 5: Funcoes
+// ============================================
+
+println("=== Teste 5: Funcoes ===");
+
+fn fibonacci(n: i32) -> i32 {
+    if n <= 1 {
+        return n;
+    }
+    return fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+let resultado = fibonacci(10);
+println("Fibonacci(10) = {}", resultado);

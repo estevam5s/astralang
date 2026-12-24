@@ -1,0 +1,6 @@
+// Teste match expression
+fn main() {
+    let x = 5;
+    let r = match x { 1 => 10, _ => 20 };
+    println("r = {}", r);
+}

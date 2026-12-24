@@ -1,0 +1,236 @@
+// ============================================
+// Stdlib IO - File Operations
+// ============================================
+
+pub struct File {
+    fd: i32,
+    path: str,
+}
+
+impl File {
+    pub fn open(path: str) -> Result<File, Error> {
+        let fd = open_file(path.as_ptr(), OpenMode::Read as i32);
+        
+        if fd < 0 {
+            return Result::Err(Error::from_str("Failed to open file"));
+        }
+        
+        Result::ok(File { fd, path })
+    }
+
+    pub fn create(path: str) -> Result<File, Error> {
+        let fd = open_file(path.as_ptr(), OpenMode::Write as i32 | OpenMode::Create as i32);
+        
+        if fd < 0 {
+            return Result::Err(Error::from_str("Failed to create file"));
+        }
+        
+        Result::ok(File { fd, path })
+    }
+
+    pub fn open_append(path: str) -> Result<File, Error> {
+        let fd = open_file(path.as_ptr(), OpenMode::Write as i32 | OpenMode::Append as i32);
+        
+        if fd < 0 {
+            return Result::Err(Error::from_str("Failed to open file"));
+        }
+        
+        Result::ok(File { fd, path })
+    }
+
+    pub fn read(self: &mut File, buffer: &mut [u8]) -> Result<usize, Error> {
+        let n = read_file(self.fd, buffer.as_ptr(), buffer.len());
+        
+        if n < 0 {
+            return Result::Err(Error::from_str("Failed to read file"));
+        }
+        
+        Result::ok(n as usize)
+    }
+
+    pub fn write(self: &mut File, data: &[u8]) -> Result<usize, Error> {
+        let n = write_file(self.fd, data.as_ptr(), data.len());
+        
+        if n < 0 {
+            return Result::Err(Error::from_str("Failed to write file"));
+        }
+        
+        Result::ok(n as usize)
+    }
+
+    pub fn seek(self: &mut File, offset: i64, whence: SeekFrom) -> Result<i64, Error> {
+        let pos = seek_file(self.fd, offset, whence as i32);
+        
+        if pos < 0 {
+            return Result::Err(Error::from_str("Failed to seek"));
+        }
+        
+        Result::ok(pos)
+    }
+
+    pub fn flush(self: &mut File) -> Result<(), Error> {
+        flush_file(self.fd);
+        Result::ok(())
+    }
+
+    pub fn close(self: &mut File) {
+        close_file(self.fd);
+    }
+
+    pub fn metadata(self: &File) -> Result<FileMetadata, Error> {
+        let metadata = file_metadata(self.fd);
+        
+        if metadata.size < 0 {
+            return Result::Err(Error::from_str("Failed to get metadata"));
+        }
+        
+        Result::ok(metadata)
+    }
+}
+
+impl Drop for File {
+    fn drop(&mut self) {
+        close_file(self.fd);
+    }
+}
+
+// ===== FILE FLAGS =====
+
+pub enum OpenMode {
+    Read = 0x01,
+    Write = 0x02,
+    Append = 0x04,
+    Create = 0x08,
+    Truncate = 0x10,
+}
+
+pub enum SeekFrom {
+    Start = 0,
+    Current = 1,
+    End = 2,
+}
+
+// ===== FILE METADATA =====
+
+pub struct FileMetadata {
+    size: i64,
+    is_dir: bool,
+    is_file: bool,
+}
+
+impl FileMetadata {
+    pub fn len(self: &FileMetadata) -> u64 {
+        self.size as u64
+    }
+
+    pub fn is_dir(self: &FileMetadata) -> bool {
+        self.is_dir
+    }
+
+    pub fn is_file(self: &FileMetadata) -> bool {
+        self.is_file
+    }
+}
+
+// ===== PATH =====
+
+pub struct Path {
+    path: str,
+}
+
+impl Path {
+    pub fn new(path: str) -> Path {
+        Path { path }
+    }
+
+    pub fn as_str(self: &Path) -> str {
+        self.path
+    }
+
+    pub fn exists(self: &Path) -> bool {
+        path_exists(self.path.as_ptr())
+    }
+
+    pub fn is_dir(self: &Path) -> bool {
+        path_is_dir(self.path.as_ptr())
+    }
+
+    pub fn is_file(self: &Path) -> bool {
+        path_is_file(self.path.as_ptr())
+    }
+
+    pub fn extension(self: &Path) -> Option<str> {
+        // Would parse the extension
+        Option::None
+    }
+
+    pub fn file_name(self: &Path) -> Option<str> {
+        // Would get file name
+        Option::None
+    }
+
+    pub fn parent(self: &Path) -> Option<Path> {
+        // Would get parent
+        Option::None
+    }
+}
+
+// ===== DIRECTORY =====
+
+pub struct Dir {
+    fd: i32,
+}
+
+impl Dir {
+    pub fn open(path: str) -> Result<Dir, Error> {
+        let fd = open_dir(path.as_ptr());
+        
+        if fd < 0 {
+            return Result::Err(Error::from_str("Failed to open directory"));
+        }
+        
+        Result::ok(Dir { fd })
+    }
+
+    pub fn read(self: &mut Dir) -> Option<str> {
+        let entry = read_dir(self.fd);
+        if entry.is_null() {
+            Option::None
+        } else {
+            Option::Some(entry)
+        }
+    }
+
+    pub fn close(self: &mut Dir) {
+        close_dir(self.fd);
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn open_file(path: *const u8, mode: i32) -> i32;
+    fn close_file(fd: i32);
+    fn read_file(fd: i32, buf: *mut u8, count: usize) -> i32;
+    fn write_file(fd: i32, buf: *const u8, count: usize) -> i32;
+    fn seek_file(fd: i32, offset: i64, whence: i32) -> i64;
+    fn flush_file(fd: i32);
+    fn file_metadata(fd: i32) -> FileMetadata;
+    fn path_exists(path: *const u8) -> bool;
+    fn path_is_dir(path: *const u8) -> bool;
+    fn path_is_file(path: *const u8) -> bool;
+    fn open_dir(path: *const u8) -> i32;
+    fn close_dir(fd: i32);
+    fn read_dir(fd: i32) -> str;
+}
+
+struct Error {}
+impl Error {
+    fn from_str(msg: str) -> Error { Error {} }
+}

@@ -1,0 +1,13 @@
+// Teste de Generics com entity
+entity Box<T> {
+    value: T;
+    
+    fn new(v: T) -> Self {
+        Self { value: v }
+    }
+}
+
+fn main() {
+    let b = Box<i64>::new(42);
+    println("Box created");
+}

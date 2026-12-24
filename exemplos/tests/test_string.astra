@@ -1,0 +1,5 @@
+// Teste de strings
+fn main() {
+    let s = "Hello World";
+    println("s = {}", s);
+}

@@ -1,0 +1,51 @@
+// Teste de associated types em contracts
+interface Iterator {
+    type Item;
+    
+    fn next(self: &Iterator) -> Option<Self::Item>;
+}
+
+interface Container {
+    type Item;
+    
+    fn get(self: &Container, index: usize) -> Option<&Self::Item>;
+    fn len(self: &Container) -> usize;
+}
+
+entity MyVec<T> {
+    data: *T,
+    length: usize,
+}
+
+impl<T> MyVec<T> {
+    fn new() -> MyVec<T> {
+        MyVec { data: 0 as *T, length: 0 }
+    }
+}
+
+impl<T> Iterator for MyVec<T> {
+    type Item = T;
+    
+    fn next(self: &MyVec<T>) -> Option<T> {
+        Option::None
+    }
+}
+
+impl<T> Container for MyVec<T> {
+    type Item = T;
+    
+    fn get(self: &MyVec<T>, index: usize) -> Option<&T> {
+        Option::None
+    }
+    
+    fn len(self: &MyVec<T>) -> usize {
+        self.length
+    }
+}
+
+fn main() {
+    let vec = MyVec::new::<i32>();
+    let len = vec.len();
+    
+    println("Associated types test passed!");
+}

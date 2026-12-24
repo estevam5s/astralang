@@ -1,0 +1,177 @@
+// ============================================
+// Stdlib Testing - Testing Utilities
+// ============================================
+
+// ===== TEST HARNESS =====
+
+pub struct TestCase {
+    name: str,
+    func: fn(),
+}
+
+pub struct TestResult {
+    passed: bool,
+    message: str,
+}
+
+impl TestResult {
+    pub fn ok() -> TestResult {
+        TestResult {
+            passed: true,
+            message: "",
+        }
+    }
+
+    pub fn fail(message: str) -> TestResult {
+        TestResult {
+            passed: false,
+            message,
+        }
+    }
+}
+
+// ===== ASSERTIONS =====
+
+pub fn assert(condition: bool) {
+    if !condition {
+        panic("Assertion failed");
+    }
+}
+
+pub fn assert_msg(condition: bool, message: str) {
+    if !condition {
+        panic(message);
+    }
+}
+
+pub fn assert_eq<T>(a: T, b: T) where T: PartialEq {
+    if a != b {
+        panic("Assertion failed: values are not equal");
+    }
+}
+
+pub fn assert_ne<T>(a: T, b: T) where T: PartialEq {
+    if a == b {
+        panic("Assertion failed: values are equal");
+    }
+}
+
+pub fn assert_lt<T>(a: T, b: T) where T: PartialOrd {
+    if a >= b {
+        panic("Assertion failed: first value is not less than second");
+    }
+}
+
+pub fn assert_le<T>(a: T, b: T) where T: PartialOrd {
+    if a > b {
+        panic("Assertion failed: first value is not less than or equal to second");
+    }
+}
+
+pub fn assert_gt<T>(a: T, b: T) where T: PartialOrd {
+    if a <= b {
+        panic("Assertion failed: first value is not greater than second");
+    }
+}
+
+pub fn assert_ge<T>(a: T, b: T) where T: PartialOrd {
+    if a < b {
+        panic("Assertion failed: first value is not greater than or equal to second");
+    }
+}
+
+// ===== PANIC HOOK =====
+
+pub fn set_hook(hook: fn(str)) {
+    // Would set the panic hook
+}
+
+pub fn catch_unwind<F, T>(f: F) -> Option<T> where F: Fn() -> T {
+    // Would catch panics
+    Some(f())
+}
+
+// ===== BENCHMARKS =====
+
+pub struct Bencher {
+    iterations: u64,
+    start_time: u64,
+}
+
+impl Bencher {
+    pub fn iter<T>(self: &Bencher, f: fn() -> T) {
+        let mut i = 0;
+        loop {
+            if i >= self.iterations {
+                break;
+            }
+            f();
+            i += 1;
+        }
+    }
+
+    pub fn bench<T>(self: &Bencher, f: fn() -> T) {
+        let start = current_time_nanos();
+        self.iter(f);
+        let end = current_time_nanos();
+        
+        let elapsed = end - start;
+        let ns_per_op = elapsed / self.iterations;
+        
+        println("{} ns/iter", ns_per_op);
+    }
+}
+
+pub fn bench<F>(f: F) where F: Fn(&Bencher) {
+    let bencher = Bencher {
+        iterations: 1000,
+        start_time: 0,
+    };
+    f(&bencher);
+}
+
+fn current_time_nanos() -> u64 {
+    0 // Would use OS API
+}
+
+// ===== BLACK BOX =====
+
+pub fn black_box<T>(value: T) -> T {
+    // Prevents optimization
+    value
+}
+
+pub fn do_not_optimize<T>(value: &T) {
+    // Prevents optimization
+}
+
+// ===== TEST ATTRIBUTES =====
+
+#[attr]
+pub fn test(f: fn()) {
+    f();
+}
+
+#[attr]
+pub fn bench_fn(f: fn(&Bencher)) {
+    let bencher = Bencher {
+        iterations: 1000,
+        start_time: 0,
+    };
+    f(&bencher);
+}
+
+#[attr]
+pub fn should_panic(f: fn()) {
+    // Expects the function to panic
+}
+
+#[attr]
+pub fn ignore(f: fn()) {
+    // Ignored test
+}
+
+// External attribute placeholder
+struct attr {
+    value: bool,
+}

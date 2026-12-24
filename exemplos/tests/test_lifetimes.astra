@@ -1,0 +1,41 @@
+// Teste de lifetime annotations
+struct Ref<'a> {
+    data: &'a str,
+}
+
+fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() > y.len() {
+        x
+    } else {
+        y
+    }
+}
+
+fn with_lifetime<'a>(s: &'a str) -> &'a str {
+    s
+}
+
+fn static_ref() -> &'static str {
+    "static lifetime"
+}
+
+struct Container<'a> {
+    ref_field: &'a str,
+    ptr_field: *const str,
+}
+
+fn lifetime_test() {
+    let s1 = "hello";
+    let s2 = "world";
+    let result = longest(s1, s2);
+    
+    let with_a = with_lifetime(s1);
+    
+    let _static = static_ref();
+    
+    println("Lifetime test passed!");
+}
+
+fn main() {
+    lifetime_test();
+}

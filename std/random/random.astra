@@ -1,0 +1,134 @@
+// ============================================
+// Stdlib Random - Random Number Generation
+// ============================================
+
+pub struct Random {
+    state: u64,
+}
+
+impl Random {
+    pub fn new(seed: u64) -> Random {
+        Random { state: seed }
+    }
+
+    pub fn new_from_time() -> Random {
+        let seed = current_time_millis();
+        Random { state: seed }
+    }
+
+    pub fn next(self: &mut Random) -> u32 {
+        let x = self.state;
+        self.state = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+        ((x >> 18) ^ x) as u32
+    }
+
+    pub fn next_u32(self: &mut Random) -> u32 {
+        self.next()
+    }
+
+    pub fn next_u64(self: &mut Random) -> u64 {
+        let hi = (self.next() as u64) << 32;
+        let lo = self.next() as u64;
+        hi | lo
+    }
+
+    pub fn next_i32(self: &mut Random) -> i32 {
+        self.next() as i32
+    }
+
+    pub fn next_i64(self: &mut Random) -> i64 {
+        self.next_u64() as i64
+    }
+
+    pub fn next_f32(self: &mut Random) -> f32 {
+        (self.next() as f32) / (4294967296.0 as f32)
+    }
+
+    pub fn next_f64(self: &mut Random) -> f64 {
+        (self.next_u64() as f64) / (18446744073709551616.0 as f64)
+    }
+
+    pub fn next_bool(self: &mut Random) -> bool {
+        (self.next() & 1) == 0
+    }
+
+    pub fn gen_range(self: &mut Random, start: i32, end: i32) -> i32 {
+        let range = (end - start) as u32;
+        start + (self.next() % range) as i32
+    }
+
+    pub fn gen_range_f64(self: &mut Random, start: f64, end: f64) -> f64 {
+        start + (self.next_f64() * (end - start))
+    }
+
+    pub fn choose<T>(self: &mut Random, slice: &[T]) -> Option<&T> {
+        if slice.len() == 0 {
+            Option::None
+        } else {
+            let idx = self.gen_range(0, slice.len() as i32);
+            Option::Some(&slice[idx as usize])
+        }
+    }
+
+    pub fn shuffle<T>(self: &mut Random, slice: &mut [T]) {
+        let len = slice.len();
+        if len <= 1 {
+            return;
+        }
+
+        let mut i = len - 1;
+        loop {
+            if i == 0 {
+                break;
+            }
+            let j = self.gen_range(0, i as i32) as usize;
+            let tmp = slice[i];
+            slice[i] = slice[j];
+            slice[j] = tmp;
+            i -= 1;
+        }
+    }
+
+    pub fn fill(self: &mut Random, slice: &mut [u8]) {
+        let mut i = 0;
+        loop {
+            if i >= slice.len() {
+                break;
+            }
+            slice[i] = self.next() as u8;
+            i += 1;
+        }
+    }
+}
+
+fn current_time_millis() -> u64 {
+    unsafe { current_time() }
+}
+
+extern "C" {
+    fn current_time() -> u64;
+}
+
+// ===== RANDOM EXT =====
+
+pub trait RandomExt<T> {
+    fn random(self: &mut Random) -> T;
+}
+
+impl RandomExt<i32> for i32 {
+    fn random(self: &mut Random) -> i32 {
+        self.next_i32()
+    }
+}
+
+impl RandomExt<f64> for f64 {
+    fn random(self: &mut Random) -> f64 {
+        self.next_f64()
+    }
+}
+
+impl RandomExt<bool> for bool {
+    fn random(self: &mut Random) -> bool {
+        self.next_bool()
+    }
+}

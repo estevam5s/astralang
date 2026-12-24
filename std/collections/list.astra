@@ -1,0 +1,262 @@
+// ============================================
+// Stdlib Collections - LinkedList<T>
+// ============================================
+
+pub struct LinkedList<T> {
+    head: *mut Node<T>,
+    tail: *mut Node<T>,
+    len: usize,
+}
+
+struct Node<T> {
+    value: T,
+    next: *mut Node<T>,
+    prev: *mut Node<T>,
+}
+
+impl<T> LinkedList<T> {
+    pub fn new() -> LinkedList<T> {
+        LinkedList {
+            head: 0 as *mut Node<T>,
+            tail: 0 as *mut Node<T>,
+            len: 0,
+        }
+    }
+
+    pub fn len(self: &LinkedList<T>) -> usize {
+        self.len
+    }
+
+    pub fn is_empty(self: &LinkedList<T>) -> bool {
+        self.len == 0
+    }
+
+    pub fn push_back(self: &mut LinkedList<T>, value: T) {
+        let new_node = alloc_node(value);
+        
+        if self.tail.is_null() {
+            self.head = new_node;
+            self.tail = new_node;
+        } else {
+            let tail = self.tail;
+            unsafe {
+                (*tail).next = new_node;
+                (*new_node).prev = tail;
+            }
+            self.tail = new_node;
+        }
+        
+        self.len += 1;
+    }
+
+    pub fn push_front(self: &mut LinkedList<T>, value: T) {
+        let new_node = alloc_node(value);
+        
+        if self.head.is_null() {
+            self.head = new_node;
+            self.tail = new_node;
+        } else {
+            let head = self.head;
+            unsafe {
+                (*head).prev = new_node;
+                (*new_node).next = head;
+            }
+            self.head = new_node;
+        }
+        
+        self.len += 1;
+    }
+
+    pub fn pop_back(self: &mut LinkedList<T>) -> Option<T> {
+        if self.tail.is_null() {
+            Option::None
+        } else {
+            let tail = self.tail;
+            let value = unsafe { (*tail).value };
+            
+            self.tail = unsafe { (*tail).prev };
+            if self.tail.is_null() {
+                self.head = 0 as *mut Node<T>;
+            } else {
+                unsafe { (*self.tail).next = 0 as *mut Node<T>; }
+            }
+            
+            self.len -= 1;
+            dealloc_node(tail);
+            
+            Option::Some(value)
+        }
+    }
+
+    pub fn pop_front(self: &mut LinkedList<T>) -> Option<T> {
+        if self.head.is_null() {
+            Option::None
+        } else {
+            let head = self.head;
+            let value = unsafe { (*head).value };
+            
+            self.head = unsafe { (*head).next };
+            if self.head.is_null() {
+                self.tail = 0 as *mut Node<T>;
+            } else {
+                unsafe { (*self.head).prev = 0 as *mut Node<T>; }
+            }
+            
+            self.len -= 1;
+            dealloc_node(head);
+            
+            Option::Some(value)
+        }
+    }
+
+    pub fn front(self: &LinkedList<T>) -> Option<&T> {
+        if self.head.is_null() {
+            Option::None
+        } else {
+            Option::Some(unsafe { &(*self.head).value })
+        }
+    }
+
+    pub fn back(self: &LinkedList<T>) -> Option<&T> {
+        if self.tail.is_null() {
+            Option::None
+        } else {
+            Option::Some(unsafe { &(*self.tail).value })
+        }
+    }
+
+    pub fn clear(self: &mut LinkedList<T>) {
+        while !self.is_empty() {
+            self.pop_front();
+        }
+    }
+
+    pub fn contains(self: &LinkedList<T>, value: &T) -> bool where T: PartialEq {
+        let mut current = self.head;
+        
+        loop {
+            if current.is_null() {
+                break;
+            }
+            
+            let val = unsafe { &(*current).value };
+            if *val == *value {
+                return true;
+            }
+            
+            current = unsafe { (*current).next };
+        }
+        
+        false
+    }
+
+    pub fn iter(self: &LinkedList<T>) -> Iter<T> {
+        Iter {
+            current: self.head,
+            len: self.len,
+        }
+    }
+
+    pub fn iter_mut(self: &mut LinkedList<T>) -> IterMut<T> {
+        IterMut {
+            current: self.head,
+            len: self.len,
+        }
+    }
+
+    pub fn remove(self: &mut LinkedList<T>, value: &T) -> bool where T: PartialEq {
+        let mut current = self.head;
+        
+        loop {
+            if current.is_null() {
+                return false;
+            }
+            
+            let val = unsafe { &(*current).value };
+            if *val == *value {
+                let prev = unsafe { (*current).prev };
+                let next = unsafe { (*current).next };
+                
+                if !prev.is_null() {
+                    unsafe { (*prev).next = next; }
+                } else {
+                    self.head = next;
+                }
+                
+                if !next.is_null() {
+                    unsafe { (*next).prev = prev; }
+                } else {
+                    self.tail = prev;
+                }
+                
+                self.len -= 1;
+                dealloc_node(current);
+                
+                return true;
+            }
+            
+            current = unsafe { (*current).next };
+        }
+    }
+}
+
+impl<T> Drop for LinkedList<T> {
+    fn drop(&mut self) {
+        self.clear();
+    }
+}
+
+// ===== ITERATOR =====
+
+pub struct Iter<'a, T> {
+    current: *mut Node<T>,
+    len: usize,
+}
+
+impl<'a, T> Iter<'a, T> {
+    pub fn next(&mut self) -> Option<&'a T> {
+        if self.current.is_null() {
+            Option::None
+        } else {
+            let value = unsafe { &(*self.current).value };
+            self.current = unsafe { (*self.current).next };
+            self.len -= 1;
+            Some(value)
+        }
+    }
+
+    pub fn size_hint(&self) -> (usize, usize) {
+        (self.len, self.len)
+    }
+}
+
+pub struct IterMut<'a, T> {
+    current: *mut Node<T>,
+    len: usize,
+}
+
+// ===== HELPERS =====
+
+fn alloc_node<T>(value: T) -> *mut Node<T> {
+    let ptr = alloc(sizeof::<Node<T>>()) as *mut Node<T>;
+    unsafe {
+        (*ptr).value = value;
+        (*ptr).next = 0 as *mut Node<T>;
+        (*ptr).prev = 0 as *mut Node<T>;
+    }
+    ptr
+}
+
+fn dealloc_node<T>(ptr: *mut Node<T>) {
+    if !ptr.is_null() {
+        free(ptr as *const u8);
+    }
+}
+
+// ===== EXTERNAL FFI =====
+
+extern "C" {
+    fn alloc(size: usize) -> *mut u8;
+    fn free(ptr: *const u8);
+    fn sizeof<T>() -> usize;
+}

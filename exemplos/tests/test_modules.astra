@@ -1,0 +1,11 @@
+// Teste de modulo
+module matematica {
+    fn adicionar(a: i64, b: i64) -> i64 {
+        a + b
+    }
+}
+
+fn main() {
+    matematica::adicionar(2, 3);
+    println("Modulos funcionam!");
+}

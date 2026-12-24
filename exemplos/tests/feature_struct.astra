@@ -1,0 +1,20 @@
+// Teste de Struct com métodos
+struct Ponto {
+    x: f64,
+    y: f64,
+}
+
+impl Ponto {
+    fn new(x: f64, y: f64) -> Self {
+        Self { x, y }
+    }
+    
+    fn distancia(&self) -> f64 {
+        self.x + self.y
+    }
+}
+
+fn main() {
+    let p = Ponto::new(3.0, 4.0);
+    println("Struct com metodos funciona!");
+}
